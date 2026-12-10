@@ -231,6 +231,38 @@ body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:no
 .zcount{font-size:12px;color:var(--muted);margin:-4px 0 10px}
 .zcount b{color:var(--lav);font-size:16px}
 .note{font-size:11px;color:var(--muted);text-align:center;margin-top:16px}
+/* メンバーカラー */
+.tag.mc{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.tag.mc i,.mcdot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #0003}
+.mcdot{margin-right:5px;vertical-align:-1px}
+/* SUPER BUZZ */
+.buzzbar .gauge{font-size:10px;color:#fff;letter-spacing:.1em;margin-top:1px}
+.buzzbar .gauge u{display:inline-block;width:22px;height:7px;margin-left:3px;border-radius:4px;background:#ffffff33;text-decoration:none;vertical-align:1px}
+.buzzbar .gauge u.on{background:linear-gradient(90deg,#ffe45a,#ff2fa0);box-shadow:0 0 6px #ffe45a}
+.buzzbar.super{background:var(--rainbow);background-size:300% 100%;animation:rb 1.2s linear infinite,barglow .4s ease-in-out infinite alternate;color:#fff;text-shadow:0 0 4px #000,0 0 10px #ff2fa0;font-size:14px}
+.buzzbar.super small{color:#fff}
+.post.buzz.super{background:linear-gradient(#2a0050,#2a0050) padding-box,var(--rainbow) border-box;border:3px solid transparent;background-size:100% 100%,300% 100%;animation:pop .35s ease,rb 1.5s linear infinite}
+.post.buzz .prate2{margin-top:6px;font-size:12px;font-weight:900;color:#ffe45a}
+.pachi.super{background:radial-gradient(circle,#003a70 0%,#1a0030 60%,#000 100%)}
+.pachi.super .rays{background:repeating-conic-gradient(#ff5f5f 0 6deg,#ffe45a 6deg 12deg,#5fff9b 12deg 18deg,#5fc8ff 18deg 24deg,#c77dff 24deg 30deg);opacity:.7;animation:spin 1.4s linear infinite}
+.pachi .sup{font-size:clamp(52px,16vw,96px);padding-right:.15em;font-weight:900;font-style:italic;line-height:.9;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #fff) drop-shadow(0 5px 0 #3a0060);animation:slam .5s cubic-bezier(.2,1.6,.4,1) both,rb .6s linear infinite}
+.pachi .sgauge{width:70vw;max-width:340px;height:22px;border:3px solid #ffe45a;border-radius:14px;margin:10px 0;overflow:hidden;background:#0008}
+.pachi .sgauge i{display:block;height:100%;background:var(--rainbow);background-size:200% 100%;animation:fillg .8s ease-out forwards,rb .5s linear infinite}
+@keyframes fillg{from{width:30%}to{width:100%}}
+/* デスウタ */
+.deathov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;pointer-events:none;animation:pin .15s;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif}
+.deathov.out{animation:pout .3s ease-in forwards}
+.deathov .dn{font-size:clamp(36px,11vw,64px);font-weight:900;letter-spacing:.04em;white-space:nowrap;transform:skew(-8deg);text-shadow:4px 4px 0 #8a0000;animation:slam .45s both}
+.deathov .dl{margin-top:12px;font-size:20px;letter-spacing:.25em;animation:pin .3s .4s both}
+.deathov .fame{margin-top:20px;font-size:15px;letter-spacing:.3em;color:#aaa;text-align:center;animation:pin .3s .8s both}
+.deathov .fame b{display:block;font-size:64px;line-height:1.1;letter-spacing:0;color:#e00010;text-shadow:0 0 14px #f00;animation:slam .5s 1s both}
+.post.death{background:#111;color:#eee;border:2px solid #8a0000}
+.post.death .ttl{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;color:#fff}
+.post.death .cat{color:#888}
+.stamp.dstamp{background:#000;border:1px solid #e00010;color:#ff4050}
+/* ライブのキャパ */
+.ticket .cap{display:inline-block;font-size:11px;font-weight:800;background:#ffffff40;border-radius:9px;padding:0 9px;margin-bottom:3px}
+.ticket .cap b{font-size:14px}
 </style>
 </head>
 <body>
@@ -240,8 +272,8 @@ body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:no
   <button class="primary" id="nextBtn">次の1年へ</button>
 </div></div>
 
-<script src="data.js?v=3"></script>
-<script src="engine.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="engine.js?v=4"></script>
 <script>
 'use strict';
 const D = window.GAME_DATA, E = window.UtaiteEngine;
@@ -272,9 +304,8 @@ function renderSetup() {
   <button class="primary" id="go">活動をはじめる</button>
   <div class="panel"><h2>遊び方</h2><ul class="howto">
     <li>1年ずつ進みます。出来事は自動で起き、ときどき選択がやってきます</li>
-    <li>17歳で「グループに入るか」の分かれ道があります</li>
     <li>運が下がると、身バレや炎上が起きやすくなります</li>
-    <li>まれに<b>BUZZ TIME</b>に突入。毎年の継続抽選（継続率${D.settings.buzzCont}%）に当たるかぎり連チャンし、登録者が跳ね上がります</li>
+    <li>まれに<b>BUZZ TIME</b>に突入。毎年の継続抽選（継続率${D.settings.buzzCont}%）に当たるかぎり連チャンし、登録者が跳ね上がります。${D.settings.superAt}連チャンでゲージが満タンになると……？</li>
     <li>選択肢には、選んだときの増減が書いてあります</li>
     <li>ライブハウスから、武道館・アリーナ・東京ドーム、その先まで</li>
   </ul></div>
@@ -319,12 +350,12 @@ function renderHud() {
   for (const f of ['事務所', '専業', '顔出し', '上京', '収益化', '炎上', '結婚', '犬']) if (s.flags.has(f)) tags.push(f === '炎上' ? '🔥炎上中' : f);
   const money = yen(s.money), mcls = money.length > 12 ? 'l2' : money.length > 9 ? 'l1' : '';
   $('#hud').innerHTML = `
-   <div class="head"><div style="min-width:0"><div class="who">${esc(s.name)}</div><div class="tags">${s.pauseNext ? '<span class="tag pause">⏸ 活動休止</span>' : ''}${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
+   <div class="head"><div style="min-width:0"><div class="who">${esc(s.name)}</div><div class="tags">${s.pauseNext ? '<span class="tag pause">⏸ 活動休止</span>' : ''}<span class="tag mc"><i style="background:${s.color[1]}"></i>${esc(s.color[0])}</span>${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
    <div class="age"><b>${s.age}</b> 歳</div></div>
    <div class="big"><div class="b-sub" id="hSub"><b>${fmt(s.subs)}</b><span>チャンネル登録者</span></div>
      <div class="b-yen ${s.money < 0 ? 'neg' : ''}" id="hYen"><b class="${mcls}">${money}</b><span>資金</span></div></div>
    <div class="stats">${STAT7.map(k => `<div class="stat c-${k} ${(k === 'メンタル' || k === '運') && s.st[k] < 30 ? 'low' : ''}" id="st-${k}"><b>${s.st[k]}</b><span>${k}</span><div class="meter"><i style="width:${s.st[k]}%"></i></div></div>`).join('')}</div>
-   ${s.buzz ? `<div class="buzzbar"><i>★</i> BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${D.settings.buzzCont}%</small></div>` : ''}`;
+   ${buzzBar()}`;
   if (prevHud) {
     if (prevHud.subs !== s.subs) $('#hSub').classList.add('bump');
     for (const k of STAT7) if (prevHud.st[k] !== s.st[k]) $('#st-' + k).classList.add('bump');
@@ -332,6 +363,17 @@ function renderHud() {
   prevHud = { subs: s.subs, st: { ...s.st } };
   document.body.classList.toggle('fever', !!s.buzz);
 }
+function buzzBar() {
+  if (!s.buzz) return '';
+  const S = D.settings, rate = game.contRate();
+  if (s.super) return `<div class="buzzbar super"><i>★</i> SUPER BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${rate}%</small></div>`;
+  const gauge = Array.from({ length: S.superAt }, (_, i) => `<u class="${i < s.buzz ? 'on' : ''}"></u>`).join('');
+  return `<div class="buzzbar"><i>★</i> BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${rate}%</small><div class="gauge">SUPERまで ${gauge}</div></div>`;
+}
+// 知名度（デスウタの演出用）：そのときの登録者で決まる
+const FAME = [[1e6, 'S'], [3e5, 'A'], [1e5, 'B'], [3e4, 'C'], [1e4, 'D'], [3000, 'E'], [1000, 'F'], [0, 'F-']];
+const fame = n => FAME.find(([at]) => n >= at)[1];
+const capText = c => (typeof c === 'number' ? `キャパ <b>${c.toLocaleString()}</b>人` : c ? `<b>${esc(c)}</b>` : '');
 function fxChips(d) {
   const keys = ['登録者', '資金', ...STAT7];
   return keys.filter(k => d && d[k]).map(k => { const v = d[k]; return `<em class="${v > 0 ? 'up' : 'down'}">${k} ${v > 0 ? '+' : ''}${k === '資金' ? yen(v) : k === '登録者' ? v.toLocaleString() : v}</em>`; });
@@ -429,8 +471,8 @@ async function buzzEntry(rate) {
 const SYM = [['7', 's7'], ['♪', 'sp'], ['★', 'ss'], ['♥', 'sp'], ['BAR', 'sb'], ['♫', 'sn']];
 const symHtml = x => `<span class="${x[1]}">${x[0]}</span>`;
 const randSym = (no7) => { const a = no7 ? SYM.slice(1) : SYM; return a[Math.floor(Math.random() * a.length)]; };
-async function buzzJudge(hit, n, rate, gain) {
-  const o = pachi(`<div class="jt">BUZZ TIME 継続抽選</div><div class="reels"><div class="reel spin"></div><div class="reel spin"></div><div class="reel spin"></div></div><div class="msg"></div><div class="prate">継続率 ${rate}%</div>`);
+async function buzzJudge(hit, n, rate, gain, nm = 'BUZZ TIME') {
+  const o = pachi(`<div class="jt">${nm} 継続抽選</div><div class="reels"><div class="reel spin"></div><div class="reel spin"></div><div class="reel spin"></div></div><div class="msg"></div><div class="prate">継続率 ${rate}%</div>`);
   const reels = [...o.querySelectorAll('.reel')], msg = o.querySelector('.msg');
   const timers = reels.map(r => setInterval(() => { r.innerHTML = symHtml(randSym()); }, 55));
   const reach = hit || Math.random() < 0.6;
@@ -452,10 +494,26 @@ async function buzzJudge(hit, n, rate, gain) {
     await wait(1700 * T());
   } else {
     o.classList.add('lose');
-    msg.innerHTML = `<div class="lostxt">BUZZ TIME 終了<small>${n}連チャン ／ 登録者 +${gain.toLocaleString()}人</small></div>`;
+    msg.innerHTML = `<div class="lostxt">${nm} 終了<small>${n}連チャン ／ 登録者 +${gain.toLocaleString()}人</small></div>`;
     await wait(1700 * T());
   }
   closePachi(o);
+}
+// SUPER BUZZ TIME への昇格
+async function superEntry(rate) {
+  const o = pachi('<div class="jt">GAUGE</div><div class="sgauge"><i></i></div><div class="pre" style="font-size:44px">MAX!!</div>', 'super');
+  await wait(1000 * T());
+  o.innerHTML = `<div class="rays"></div><div class="strobe"></div><div class="geki">確定</div><div class="sup">SUPER</div><div class="gold">BUZZ<br>TIME</div><div class="psub">昇格!!</div><div class="prate">継続率 ${rate}%</div>`;
+  shakeApp(); coins(90); sparks(24); confetti(90);
+  await wait(2600 * T());
+  closePachi(o);
+}
+// デスウタに晒される
+async function deathUta(grade) {
+  const o = document.createElement('div'); o.className = 'deathov';
+  o.innerHTML = `<div class="dn">DEATH UTA</div><div class="dl">デスウタに晒された。</div><div class="fame">知名度<b>${grade}</b></div>`;
+  document.body.appendChild(o); shakeApp();
+  await wait(2300 * T()); o.classList.add('out'); await wait(300); o.remove();
 }
 async function gloom(title, sub, ms = 1800) {
   const o = document.createElement('div'); o.className = 'gloom'; o.innerHTML = `<b>${title}</b><small>${sub}</small>`;
@@ -476,8 +534,10 @@ async function onEmit(type, p) {
       }
       const fire = e.cat === '炎上' || e.cat === '身バレ';
       const cls = [e.kind === '悪い' ? 'bad' : '', fire ? 'fire' : '', e.rar === 'SSR' && e.kind !== '悪い' ? 'ssr' : '', e.rar === 'UR' && e.kind !== '悪い' ? 'ur' : '', s.buzz && e.kind !== '悪い' ? 'inbuzz' : ''].join(' ');
+      const grade = p.death ? fame(s.subs) : '';
+      if (p.death) await deathUta(grade);
       if (p.purge) { await gloom('大量離脱', `登録者 ${(-p.d.登録者).toLocaleString()}人 が離れていった`, 1600); }
-      post({ cls, meta: `<span class="rar r-${e.rar}">${e.rar}</span>${fire ? `<span class="stamp">${esc(e.cat)}</span>` : ''}${p.purge ? '<span class="stamp">大量離脱</span>' : ''}<span class="cat">${esc(e.cat || '')}</span>`, title: esc(e.title), body: esc(e.body), d: p.d });
+      post({ cls: cls + (p.death ? ' death' : ''), meta: `<span class="rar r-${e.rar}">${e.rar}</span>${p.death ? `<span class="stamp dstamp">デスウタ・知名度${grade}</span>` : fire ? `<span class="stamp">${esc(e.cat)}</span>` : ''}${p.purge ? '<span class="stamp">大量離脱</span>' : ''}<span class="cat">${esc(e.cat || '')}</span>`, title: esc(e.title), body: esc(e.body), d: p.d });
       renderHud();
       if (e.rar === 'UR' && e.kind !== '悪い') confetti(40);
       await wait(speed()); break;
@@ -485,7 +545,7 @@ async function onEmit(type, p) {
     case 'live': {
       const e = p.e, huge = BIG_VENUE.test(e.title);
       if (huge) { overlay(`${esc(e.title.replace(/で.*$/, '').replace('開催', ''))}<small>${/ワールド/.test(e.title) ? 'WORLD TOUR' : 'ONE-MAN LIVE'}</small>`, 1600); confetti(90); await wait(900); }
-      addRaw(`<div class="ticket ${huge ? 'huge' : ''}"><div class="l"><div class="kick">LIVE ・ ${s.age}歳</div><div class="vn">${esc(e.title)}</div><div class="body">${esc(e.body)}</div>${fxHtml(p.d)}</div><div class="r">ADMIT<b>${s.venues.length}</b>本目</div></div>`);
+      addRaw(`<div class="ticket ${huge ? 'huge' : ''}"><div class="l"><div class="kick">LIVE ・ ${s.age}歳</div><div class="vn">${esc(e.title)}</div>${e.cap ? `<div class="cap">${capText(e.cap)}</div>` : ''}<div class="body">${esc(e.body)}</div>${fxHtml(p.d)}</div><div class="r">ADMIT<b>${s.venues.length}</b>本目</div></div>`);
       renderHud(); await wait(speed() + 200); break;
     }
     case 'choice': break;
@@ -520,15 +580,22 @@ async function onEmit(type, p) {
       await wait(speed()); break;
     }
     case 'buzzCont': {
-      await buzzJudge(true, p.n, p.rate, p.gain);
+      await buzzJudge(true, p.n, p.rate, p.gain, p.super ? 'SUPER BUZZ' : 'BUZZ TIME');
       renderHud();
-      post({ cls: 'buzz', title: `${p.n}連チャン!! BUZZ TIME 継続`, body: '勢いが止まらない。次の1年もバズが続く。' });
+      post({ cls: 'buzz' + (p.super ? ' super' : ''), title: `${p.n}連チャン!! ${p.super ? 'SUPER ' : ''}BUZZ TIME 継続`, body: '勢いが止まらない。次の1年もバズが続く。' });
+      await wait(speed()); break;
+    }
+    case 'superStart': {
+      await superEntry(p.rate);
+      renderHud();
+      post({ cls: 'buzz super', title: 'SUPER BUZZ TIME 昇格!!', body: `${p.n}連チャンでゲージが満タンに。ここから先は、選ばれた歌い手だけの景色。`, html: `<div class="prate2">継続率 ${p.rate}%（1連ごとに${D.settings.superDecay}%ずつ下がる）</div>` });
       await wait(speed()); break;
     }
     case 'buzzEnd': {
-      if (p.reason !== 'pause') await buzzJudge(false, p.years, p.rate, p.gain);
+      const nm = p.wasSuper ? 'SUPER BUZZ TIME' : 'BUZZ TIME';
+      if (p.reason !== 'pause') await buzzJudge(false, p.years, p.rate, p.gain, p.wasSuper ? 'SUPER BUZZ' : 'BUZZ TIME');
       renderHud();
-      post({ cls: 'sys', title: `BUZZ TIME 終了（${p.years}連チャン）`, body: `${p.reason === 'pause' ? '活動休止で、波は途切れた。' : ''}この波で登録者 +${p.gain.toLocaleString()}人。` });
+      post({ cls: 'sys', title: `${nm} 終了（${p.years}連チャン）`, body: `${p.reason === 'pause' ? '活動休止で、波は途切れた。' : ''}この波で登録者 +${p.gain.toLocaleString()}人。` });
       await wait(speed()); break;
     }
     case 'end': {
@@ -585,12 +652,12 @@ function renderResult(end) {
   const z = loadZukan(), isNew = !z[end.key]; z[end.key] = true; localStorage.setItem(ZKEY, JSON.stringify(z));
   const rank = s.rank, top = rank <= E.POOL * 0.02;
   const stars = '★'.repeat(s.fate.rank + 1) + '☆'.repeat(5 - s.fate.rank);
-  const picks = s.picks.filter(p => p.id !== 'C001' && p.id !== 'C003');
+  const picks = s.picks.filter(p => p.id !== 'C001');
   const share = `${s.name}は${s.age}歳で「${end.title}」${end.kind === 'early' ? 'として活動を終えた' : 'になった'}。\n最高登録者 ${fmt(s.peakSubs)}人／同い年の歌い手 ${E.POOL.toLocaleString()}人中 ${rank.toLocaleString()}位\n#歌い手人生シミュレーター`;
   $('#app').innerHTML = `
   <div class="hero" style="padding-bottom:0"><div class="brand">RESULT</div></div>
   <div class="card ${top ? 'top' : ''}">
-    <div class="kicker">${esc(s.name)}・${s.age}歳${end.kind === 'early' ? 'で活動終了' : ''}</div>
+    <div class="kicker"><span class="mcdot" style="background:${s.color[1]}"></span>${esc(s.name)}（${esc(s.color[0])}）・${s.age}歳${end.kind === 'early' ? 'で活動終了' : ''}</div>
     <div class="title">${esc(end.title)}</div>
     ${end.type ? `<span class="type">${esc(end.type)}</span>` : `<span class="type">${esc(end.name)}</span>`}
     <div class="rank">同い年の歌い手 ${E.POOL.toLocaleString()}人中 <b>${rank.toLocaleString()}</b> 位</div>
@@ -598,7 +665,7 @@ function renderResult(end) {
     <div class="grid">
       <div class="wide"><b>${fmt(s.peakSubs)}</b>最高登録者</div><div class="wide"><b>${yen(s.money)}</b>資金</div>
       ${STAT7.map(k => `<div><b>${s.st[k]}</b>${k}</div>`).join('')}
-      <div><b>${s.buzzCount}</b>バズ</div><div><b>${s.buzzBest}</b>最大連チャン</div>
+      <div><b>${s.buzzCount}${s.superCount ? `<small style="font-size:10px">（SUPER ${s.superCount}）</small>` : ''}</b>バズ</div><div><b>${s.buzzBest}</b>最大連チャン</div>
     </div>
   </div>
   <div class="panel"><div class="endtext">${esc(end.body)}</div>${end.line ? `<p class="note" style="margin-top:8px">${esc(end.line)}</p>` : ''}</div>
@@ -606,7 +673,7 @@ function renderResult(end) {
   <button class="secondary" id="again">もう一度</button>
   <div class="panel"><h2>登録者の推移</h2>${chartSvg()}</div>
   ${s.venues.length ? `<div class="panel"><h2>ライブの歴史</h2><ul class="hist">${s.venues.map(v => `<li><span>${v.age}歳</span>${esc(v.title)}</li>`).join('')}</ul></div>` : ''}
-  ${picks.length ? `<div class="panel"><h2>選んできたこと</h2><ul class="hist">${picks.map(p => `<li><span>${p.age}歳</span>${esc(D.choices.find(c => c.id === p.id).title)} → ${esc(p.opt)}${p.ok ? '' : '（失敗）'}</li>`).join('')}</ul></div>` : ''}
+  ${picks.length ? `<div class="panel"><h2>選んできたこと</h2><ul class="hist">${picks.map(p => `<li><span>${p.age}歳</span>${esc(D.choices.find(c => c.id === p.id).title)} → ${esc(p.opt)}${(p.text || '').match(/「(.+?)」/) ? `（${esc(p.text.match(/「(.+?)」/)[1])}）` : ''}${p.ok ? '' : '（失敗）'}</li>`).join('')}</ul></div>` : ''}
   <div class="panel"><h2>結末の図鑑${isNew ? ' 🆕' : ''}</h2>${zukanHtml(end.key)}</div>
   <p class="note">人物・出来事はすべて架空です</p>`;
   $('#again').onclick = () => { s = null; renderSetup(); window.scrollTo(0, 0); };

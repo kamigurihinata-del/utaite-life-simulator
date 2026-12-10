@@ -10,7 +10,7 @@
   // 結果画面の「同い年の歌い手 N 人中 X 位」用。sim.html で 2万回まわした最高登録者の分布（%点ごと）
   const POOL = 100000;
   // 2%刻み（下位0%〜上位0%）の最高登録者。数値を変えたら sim.html の最後の行で作り直す
-  let RANK_TABLE = [356,1840,2356,2675,2968,6013,9026,11316,13278,15346,16997,18485,20193,21740,23343,24991,27184,30069,32356,34648,36932,39639,42651,45682,48686,52699,58540,63198,68212,74055,79689,87826,96463,104469,113536,124611,137788,152520,169369,188757,217791,248914,280157,324779,371843,434882,541550,675240,840730,1170622,4129420];
+  let RANK_TABLE = [160,1704,2281,2651,2945,4842,7285,9367,11425,13320,15189,16673,18091,19393,20857,22535,24017,25447,27766,30152,32702,34791,37208,39604,42265,45151,48185,51577,57363,62281,67601,72649,78537,85979,96159,104811,115328,127660,143082,161592,186636,225988,263886,306779,369577,447556,562119,717859,916149,1294533,4905342];
 
   const rnd = Math.random;
   const pick = a => a[Math.floor(rnd() * a.length)];
@@ -26,6 +26,7 @@
       if (k === '年齢') return s.age;
       if (k === '資金') return s.money;
       if (k === '登録者') return s.subs;
+      if (k === 'バズ') return s.buzz;            // BUZZ TIME の連チャン数（バズ中だけ1以上）
       if (k in s.st) return s.st[k];
       return null;
     }
@@ -81,7 +82,7 @@
       return base + (rnd() < x - base ? 1 : 0);
     }
     // フラグ：「-炎上」で外す。「バズタイム」「活動休止」「大量離脱」は合図（保存しない）
-    const SIGNALS = { 'バズタイム': 'buzz', '活動休止': 'pause', '大量離脱': 'purge' };
+    const SIGNALS = { 'バズタイム': 'buzz', '活動休止': 'pause', '大量離脱': 'purge', 'デスウタ': 'death' };
     function addFlags(list) {
       const sig = {};
       for (const f of list || []) {
@@ -104,6 +105,21 @@
         await emit('pauseStart', {});
       } else if (sig.buzz) await enterBuzz(why);
     }
+
+    /* ---------- 本文の差し込み：{曲} {ボカロ} {JPOP} {ゲーム} {色} {名前} {伏字} ---------- */
+    function fill(t) {
+      if (!t || t.indexOf('{') < 0) return t;
+      return t.replace(/\{(.+?)\}/g, (all, k) => {
+        if (k === '名前') return s.name;
+        if (k === '伏字') return mask(s.name);
+        if (k === '色') return s.color[0];
+        const a = D.pool && D.pool[k];
+        return a && a.length ? pick(a) : all;
+      });
+    }
+    // 1文字おきに○（2文字目から）
+    const mask = n => [...n].map((c, i) => (i % 2 ? '○' : c)).join('');
+    const filled = e => ({ ...e, title: fill(e.title), body: fill(e.body) });
 
     /* ---------- 抽選 ---------- */
     const isVenue = e => e.cat === '会場';
@@ -163,7 +179,8 @@
         money: S.money, subs: S.subs, peakSubs: S.subs, flags: new Set(),
         usedE: new Set(), usedC: new Set(), miles: new Set(), recent: [], recentC: [],
         fate: { name: F.names[fate], mul: F.muls[fate], rank: fate },
-        buzz: 0, buzzTotal: 0, buzzGain: 0, buzzCount: 0, buzzBest: 0, pauseNext: false, pauses: 0,
+        color: D.colors && D.colors.length ? pick(D.colors) : ['ピンク', '#ff6fae'],
+        buzz: 0, buzzTotal: 0, buzzGain: 0, buzzCount: 0, buzzBest: 0, super: false, superCount: 0, pauseNext: false, pauses: 0,
         venues: [], venueMax: -1, history: [], picks: [], end: null,
       };
       return s;
@@ -180,19 +197,24 @@
       const d = apply(fx);
       if (sig.purge) purge(d);
       if (isVenue(e)) { s.venues.push({ age: s.age, title: e.title }); s.venueMax = Math.max(s.venueMax, venueNeed(e)); }
-      await emit(kind || 'event', { e, d, purge: !!sig.purge, pause: !!sig.pause });
+      await emit(kind || 'event', { e: filled(e), d, purge: !!sig.purge, pause: !!sig.pause, death: !!sig.death });
       await signals(sig, 'event');
     }
 
+    // 今の継続率。SUPER 中は連チャンするほど下がる
+    function contRate() {
+      if (!s.super) return S.buzzCont;
+      return Math.max(S.superMin, S.superCont - S.superDecay * (s.buzz - S.superAt));
+    }
     async function enterBuzz(why) {
       if (!S.buzzOn || s.buzz || s.pauseNext) return;
-      s.buzz = 1; s.buzzCount++; s.buzzGain = 0;
+      s.buzz = 1; s.buzzCount++; s.buzzGain = 0; s.super = false;
       await emit('buzzStart', { why, rate: S.buzzCont });
     }
     async function endBuzz(reason) {
-      const years = s.buzz;
-      s.buzz = 0;
-      await emit('buzzEnd', { years, gain: s.buzzGain, reason, rate: S.buzzCont });
+      const years = s.buzz, wasSuper = s.super, rate = contRate();
+      s.buzz = 0; s.super = false;
+      await emit('buzzEnd', { years, gain: s.buzzGain, reason, rate, wasSuper });
     }
 
     async function choose(c) {
@@ -205,7 +227,9 @@
       if (ok) { d = apply(o.fx); sig = addFlags(o.flags); if (sig.purge) purge(d); }
       else d = apply(parseFx(o.failFx));
       s.picks.push({ age: s.age, id: c.id, opt: o.text, ok });
-      await emit('choiceResult', { c, o, ok, d, text: ok ? o.result : o.failText });
+      const text = fill(ok ? o.result : o.failText);
+      s.picks[s.picks.length - 1].text = text;
+      await emit('choiceResult', { c, o, ok, d, text });
       await signals(sig, 'choice');
     }
 
@@ -231,7 +255,7 @@
       // バズタイム中は「今の登録者の○〜○%」（大きいチャンネルほど割合は下がる）か最低人数の多い方が上乗せされる
       if (s.buzz) {
         const pct = (S.buzzPctMin + rnd() * (S.buzzPctMax - S.buzzPctMin)) / 100 * Math.min(1, Math.sqrt(S.buzzCap / Math.max(1, s.subs)));
-        g += Math.round(Math.max(S.buzzFloor * s.fate.mul, s.subs * pct));
+        g += Math.round(Math.max(S.buzzFloor * s.fate.mul, s.subs * pct) * (s.super ? S.superMul : 1));
       }
       s.subs += g; s.peakSubs = Math.max(s.peakSubs, s.subs); add('登録者', g);
       if (s.buzz) s.buzzGain += g;
@@ -332,15 +356,21 @@
       if (s.buzz) {
         s.buzzTotal++;
         s.buzzBest = Math.max(s.buzzBest, s.buzz);
-        if (s.buzz < S.buzzMax && rnd() * 100 < S.buzzCont) {
+        const rate = contRate();
+        if (s.buzz < S.buzzMax && rnd() * 100 < rate) {
           s.buzz++; s.buzzBest = Math.max(s.buzzBest, s.buzz);
-          await emit('buzzCont', { n: s.buzz, rate: S.buzzCont, gain: s.buzzGain });
+          await emit('buzzCont', { n: s.buzz, rate, gain: s.buzzGain, super: s.super });
+          // ○連チャンに届いたら SUPER BUZZ TIME に昇格
+          if (!s.super && S.superAt && s.buzz >= S.superAt) {
+            s.super = true; s.superCount++; s.flags.add('スーパーバズ');
+            await emit('superStart', { n: s.buzz, rate: contRate() });
+          }
         } else await endBuzz(s.buzz >= S.buzzMax ? 'max' : 'miss');
       }
       return yearEnd(yearStart);
     }
 
-    return { start, year, get state() { return s; }, check };
+    return { start, year, get state() { return s; }, check, contRate };
   }
 
   function rankOf(peak) {
