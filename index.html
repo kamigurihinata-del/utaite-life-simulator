@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>歌い手人生シミュレーター</title>
 <meta name="claude:search" content="ネット歌い手の15歳から35歳までを1年ずつ進める人生シミュレーションゲーム。出来事が自動で起き、ときどき選択肢を選び、登録者数・ステータス・ライブ会場が変わっていく。明るいパステル調の画面で、バズタイム演出、結末の図鑑、同い年の中での順位が出る。診断・人生ゲーム系のブラウザゲーム。">
@@ -34,7 +35,6 @@ h1{font-size:30px;line-height:1.3;margin:8px 0 6px;background:var(--grad);-webki
 .row{display:flex;gap:8px}
 input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--ink);outline:none}
 input:focus{border-color:var(--lav)}
-.dice{border:0;border-radius:12px;background:#f3eefc;padding:0 14px;font-size:18px}
 .primary{border:0;border-radius:16px;padding:15px;font-weight:800;width:100%;color:#fff;background:var(--grad);box-shadow:0 6px 18px #b59bff55;font-size:16px}
 .primary:active{transform:scale(.98)}
 .primary:disabled{opacity:.5}
@@ -51,27 +51,32 @@ body.fever .hud{background:#fff2fae8}
 .tag{font-size:10px;font-weight:800;padding:1px 7px;border-radius:9px;background:#f3eefc;color:var(--lav)}
 .age{font-size:12px;color:var(--muted);white-space:nowrap}
 .age b{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
-.big{display:grid;grid-template-columns:1.5fr 1fr;gap:7px;margin-top:8px}
+.big{display:grid;grid-template-columns:1.2fr 1fr;gap:7px;margin-top:8px}
 .big div{border-radius:14px;padding:7px 10px;color:#fff;position:relative;overflow:hidden}
 .big b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 .big span{font-size:10px;opacity:.95;font-weight:700}
 .b-sub{background:linear-gradient(135deg,#ff86bb,#ff5f9e)}
 .b-yen{background:linear-gradient(135deg,#46d3b3,#2fb596)}
 .b-yen.neg{background:linear-gradient(135deg,#ff9a7a,#f0645a)}
-.stats{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:7px}
+.big b.l1{font-size:19px}.big b.l2{font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:7px}
 .stat{text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 2px 5px}
 .stat b{display:block;font-size:15px;line-height:1.2;font-variant-numeric:tabular-nums}
 .stat span{font-size:9px;color:var(--muted);font-weight:700}
 .meter{height:4px;background:#f3eefc;border-radius:9px;overflow:hidden;margin:3px 4px 0}
 .meter i{display:block;height:100%;border-radius:9px;transition:width .5s}
 .c-歌 i{background:var(--pink)}.c-顔 i{background:var(--lav)}.c-トーク i{background:var(--sky)}.c-メンタル i{background:var(--mint)}
-.c-運 i{background:var(--lemon)}.c-ゲーム i{background:var(--coral)}.c-編集 i{background:#8fb3ff}
+.c-運 i{background:var(--lemon)}.c-ゲーム i{background:var(--coral)}
 .stat.low{border-color:#ffc2d4;background:#fff3f7}
 .stat.low b{color:#e0457c}
 .bump{animation:bump .5s}
 @keyframes bump{40%{transform:scale(1.15)}}
-.buzzbar{margin-top:7px;text-align:center;font-weight:900;font-size:13px;color:#fff;background:var(--rainbow);background-size:300% 100%;animation:rb 2.4s linear infinite;border-radius:10px;padding:4px;letter-spacing:.08em;text-shadow:0 1px 2px #0003}
+.buzzbar{margin-top:7px;text-align:center;font-weight:900;font-size:13px;color:#ffe45a;background:linear-gradient(90deg,#2a0050,#8a00a0,#2a0050);border:2px solid #ffd000;border-radius:10px;padding:3px;letter-spacing:.06em;text-shadow:0 0 6px #ff2fa0;box-shadow:0 0 12px #ffd000aa;animation:barglow .5s ease-in-out infinite alternate}
+.buzzbar i{font-style:normal;display:inline-block;animation:blink .25s steps(2) infinite}
+.buzzbar small{color:#fff;font-size:11px;margin-left:6px}
+@keyframes barglow{to{box-shadow:0 0 22px #ff2fa0,0 0 6px #ffd000}}
 @keyframes rb{to{background-position:300% 0}}
+.tag.pause{background:#4a4458;color:#fff}
 
 /* タイムライン */
 .tl{margin-top:10px}
@@ -97,10 +102,63 @@ body.fever .hud{background:#fff2fae8}
 .post.mile{border:2px solid var(--lemon);background:#fffcf0}
 .post.sys{background:#f9f6ff;border-style:dashed;box-shadow:none;padding:8px 12px}
 .post.sys .ttl{font-size:13px}
-.post.buzz{background:var(--rainbow);background-size:300% 100%;animation:pop .35s ease,rb 3s linear infinite;color:#fff;border:0;text-align:center}
-.post.buzz .ttl{font-size:20px;letter-spacing:.1em;text-shadow:0 2px 4px #0003}
-.post.buzz .body{text-shadow:0 1px 2px #0003}
-.post.buzz .fx em{background:#ffffffd0}
+.post.buzz{background:linear-gradient(135deg,#2a0050,#7a0090 55%,#3a0070);color:#fff;border:2px solid #ffd000;text-align:center;box-shadow:0 0 18px #ffd00099,0 0 40px #ff2fa055;animation:pop .35s ease,barglow .6s ease-in-out infinite alternate}
+.post.buzz .ttl{font-size:21px;letter-spacing:.08em;font-style:italic;background:linear-gradient(180deg,#fffbd0,#ffd23a 45%,#ff9d00 60%,#fff3a8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #ff2fa0)}
+.post.buzz .body{color:#ffeefa}
+.post.buzz .fx{justify-content:center}
+.post.buzz .fx em{background:#ffffffe0}
+.post.buzz .bignum{font-size:30px;font-weight:900;color:#ffe45a;text-shadow:0 0 10px #ff2fa0,0 3px 0 #6a0050;font-variant-numeric:tabular-nums}
+.post.inbuzz{border:2px solid #ffd000;box-shadow:0 0 14px #ffd00088}
+.post.pause{background:#4a4458;color:#fff;border:0;text-align:center}
+.post.pause .ttl{font-size:18px;letter-spacing:.15em}
+.post.pause .fx{justify-content:center}
+body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 4px #ffd000,inset 0 0 36px #ff2fa0aa;animation:frame .5s steps(2) infinite}
+@keyframes frame{50%{box-shadow:inset 0 0 0 4px #ff2fa0,inset 0 0 36px #ffd000aa}}
+
+/* ===== BUZZ TIME（パチンコ風のギラギラ演出） ===== */
+.pachi{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:radial-gradient(circle,#4a0070 0%,#14001f 62%,#000 100%);animation:pin .12s ease-out}
+.pachi>*{position:relative}
+@keyframes pin{from{opacity:0}}
+.pachi.out{animation:pout .35s ease-in forwards}
+@keyframes pout{to{opacity:0;transform:scale(1.12)}}
+.pachi .rays{position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;background:repeating-conic-gradient(#ffe45a 0 5deg,#ff2f9b 5deg 10deg,#7a3cff 10deg 15deg,#2fd2ff 15deg 20deg);opacity:.55;animation:spin 3.5s linear infinite;-webkit-mask:radial-gradient(circle,#000 0,#0000 40%);mask:radial-gradient(circle,#000 0,#0000 40%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pachi .strobe{position:absolute;inset:0;background:#fff;animation:strobe .7s steps(1) forwards}
+@keyframes strobe{0%{opacity:1}14%{opacity:0}28%{opacity:.9}42%{opacity:0}56%{opacity:.75}70%,100%{opacity:0}}
+.pachi .pre{font-size:90px;font-weight:900;color:#fff;text-shadow:0 0 20px #ff2fa0,0 0 50px #ffd000;animation:blink .1s steps(2) infinite}
+.pachi .gold{font-size:clamp(56px,18vw,96px);font-weight:900;line-height:.95;text-align:center;font-style:italic;letter-spacing:.02em;background:linear-gradient(180deg,#fffbd0 0%,#ffe066 30%,#ff9d00 50%,#fff3a8 62%,#e07800 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #ffd000) drop-shadow(0 0 22px #ff2fa0) drop-shadow(0 5px 0 #6a0050);animation:slam .5s cubic-bezier(.2,1.6,.4,1) both,glow .45s .5s ease-in-out infinite alternate}
+.pachi .gold.m{font-size:clamp(44px,13vw,70px)}
+@keyframes slam{0%{transform:scale(4) rotate(-8deg);opacity:0}60%{transform:scale(.92) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes glow{to{filter:drop-shadow(0 0 12px #fff200) drop-shadow(0 0 36px #ff2fa0) drop-shadow(0 5px 0 #6a0050)}}
+.pachi .geki{font-size:24px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff3b3b,#a80000);border:3px solid #ffe45a;padding:2px 18px;border-radius:8px;transform:rotate(-6deg);margin-bottom:16px;box-shadow:0 0 18px #f00,0 0 44px #ff7a00;letter-spacing:.12em;animation:blink .16s steps(2) infinite}
+@keyframes blink{50%{filter:brightness(1.7)}}
+.pachi .psub{margin-top:12px;font-size:32px;font-weight:900;color:#fff;text-shadow:0 0 8px #ff2fa0,0 0 20px #ff2fa0,0 3px 0 #6a0050;animation:slam .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+.pachi .prate{margin-top:14px;font-size:15px;font-weight:900;color:#ffe45a;border:2px solid #ffe45a;border-radius:30px;padding:3px 18px;background:#0009;letter-spacing:.12em}
+.pachi .jt{font-size:17px;font-weight:900;color:#fff;letter-spacing:.2em;text-shadow:0 0 10px #ff2fa0}
+.pachi .reels{display:flex;gap:8px;margin:14px 0 8px;padding:10px;background:linear-gradient(180deg,#ffe45a,#c27a00);border-radius:16px;box-shadow:0 0 30px #ffd000aa}
+.pachi .reel{width:80px;height:100px;background:linear-gradient(180deg,#cfcfd6,#fff 28%,#fff 72%,#c9c9d0);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;color:#3b3350;overflow:hidden}
+.pachi .reel.spin span{filter:blur(2.5px);transform:scaleY(1.3)}
+.pachi .reel.stop{animation:rstop .2s}
+@keyframes rstop{50%{transform:translateY(6px)}}
+.pachi .reel .s7{color:#e8002a;font-style:italic;text-shadow:0 3px 0 #7a0016}
+.pachi .reel .sb{font-size:28px;color:#222;letter-spacing:-.03em}
+.pachi .reel .sp{color:#ff2f9b}.pachi .reel .ss{color:#ffb000}.pachi .reel .sn{color:#5a7dff}
+.pachi .reel.win{box-shadow:0 0 0 4px #ff2fa0,0 0 24px #fff;animation:blink .15s steps(2) infinite}
+.pachi .msg{min-height:52px;display:flex;align-items:center}
+.pachi .reach{font-size:42px;font-weight:900;color:#ff2f2f;font-style:italic;text-shadow:0 0 10px #fff,0 0 24px #f00,0 3px 0 #5a0000;animation:slam .35s both,blink .12s steps(2) infinite}
+.pachi.lose{background:radial-gradient(circle,#2c2a36,#000);transition:background .3s}
+.pachi.lose .rays{opacity:.07;filter:grayscale(1)}
+.pachi .lostxt{font-size:30px;font-weight:900;color:#bbb;letter-spacing:.12em;text-align:center}
+.pachi .lostxt small{display:block;font-size:14px;color:#eee;margin-top:6px;letter-spacing:.04em}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(4px,2px)}}
+.coin{position:fixed;z-index:31;top:-30px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbd0,#ffd000 45%,#b86e00);box-shadow:0 0 8px #ffd000;pointer-events:none;animation:fall linear forwards}
+.spark{position:fixed;z-index:31;color:#fff;pointer-events:none;font-size:22px;text-shadow:0 0 8px #fff,0 0 18px #ffe45a;animation:twinkle .9s ease-out forwards}
+@keyframes twinkle{0%{transform:scale(0) rotate(0)}50%{transform:scale(1.5) rotate(90deg)}100%{transform:scale(0) rotate(180deg);opacity:0}}
+/* 活動休止の暗転 */
+.gloom{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#1d1a26e8;color:#fff;pointer-events:none;animation:pin .3s}
+.gloom b{font-size:40px;letter-spacing:.3em;font-weight:900}
+.gloom small{font-size:14px;color:#cfc8dc;margin-top:8px}
 .teaser{text-align:center;font-weight:900;color:var(--lav);padding:14px;letter-spacing:.15em;animation:flash .25s steps(2) infinite}
 .teaser.gold{color:#ff9d2f}.teaser.rainbow{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:rb 1s linear infinite}
 @keyframes flash{50%{opacity:.45}}
@@ -119,9 +177,15 @@ body.fever .hud{background:#fff2fae8}
 .choice{border:2px solid var(--lav)}
 .choice .fork{font-size:10px;font-weight:900;color:#fff;background:var(--lav);padding:1px 8px;border-radius:7px}
 .choice.fixed{border-color:var(--pink)}.choice.fixed .fork{background:var(--pink)}
-.opt{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 13px;margin-top:8px;color:var(--ink);font-weight:700}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;margin-top:8px;color:var(--ink);font-weight:700}
 .opt:hover{border-color:var(--lav);background:#faf7ff}
-.opt small{font-size:10px;color:var(--muted);white-space:nowrap}
+.opt .ot{display:block}
+.opt .fx{margin-top:5px;gap:3px}
+.opt .fx em{font-size:11px;padding:0 7px}
+.opt .fx em.rate{background:#fff3d6;color:#b87400}
+.opt .fx em.hint{background:#f0ecff;color:#6b4fd8}
+.opt .fx em.none{background:#f4f2f7;color:var(--muted);font-weight:600}
+.opt .failfx{font-size:10.5px;color:#d43f75;margin-top:3px;font-weight:600}
 .picked{margin-top:8px;font-size:14px}
 .picked b{color:var(--lav)}
 .fail{color:#d43f75;font-weight:800}
@@ -181,11 +245,11 @@ body.fever .hud{background:#fff2fae8}
 <script>
 'use strict';
 const D = window.GAME_DATA, E = window.UtaiteEngine;
-const STAT7 = ['歌', '顔', 'トーク', 'メンタル', '運', 'ゲーム', '編集'];
+const STAT7 = E.STATS;   // 歌・顔・トーク・メンタル・運・ゲーム
 const $ = q => document.querySelector(q);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e9 ? 0 : 1) + '億' : a >= 1e4 ? (a / 1e4).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + '万' : a.toLocaleString()); };
-const yen = n => (n < 0 ? '-' : '') + '¥' + fmt(Math.abs(n));
+const yen = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString() + '円';   // 資金は省略せずそのままの数字で
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ZKEY = 'utaite_zukan_v1';
 let game = null, s = null, auto = false, busy = false, pendingChoiceEl = null;
@@ -203,19 +267,19 @@ function renderSetup() {
     <p class="lead">15歳、はじめて歌を投稿した日から20年。<br>35歳のあなたは、どんな歌い手になっている？</p>
   </div>
   <div class="panel"><h2>活動名</h2>
-    <div class="row"><input id="nm" maxlength="14" placeholder="空欄ならランダム"><button class="dice" id="dice" title="ランダム">🎲</button></div>
+    <div class="row"><input id="nm" maxlength="14" placeholder="空欄なら自動で決まります"></div>
   </div>
   <button class="primary" id="go">活動をはじめる</button>
   <div class="panel"><h2>遊び方</h2><ul class="howto">
     <li>1年ずつ進みます。出来事は自動で起き、ときどき選択がやってきます</li>
     <li>17歳で「グループに入るか」の分かれ道があります</li>
     <li>運が下がると、身バレや炎上が起きやすくなります</li>
-    <li>まれに<b>バズタイム</b>に突入。続くほど登録者が跳ね上がります</li>
+    <li>まれに<b>BUZZ TIME</b>に突入。毎年の継続抽選（継続率${D.settings.buzzCont}%）に当たるかぎり連チャンし、登録者が跳ね上がります</li>
+    <li>選択肢には、選んだときの増減が書いてあります</li>
     <li>ライブハウスから、武道館・アリーナ・東京ドーム、その先まで</li>
   </ul></div>
   <div class="panel"><h2>結末の図鑑</h2>${zukanHtml()}</div>
   <p class="note">人物・出来事はすべて架空です</p>`;
-  $('#dice').onclick = () => { $('#nm').value = randomName(); };
   $('#go').onclick = start;
 }
 
@@ -253,13 +317,14 @@ function renderHud() {
   const tags = [];
   if (s.flags.has('グループ') && !s.flags.has('脱退')) tags.push('グループ'); else if (s.age >= 17) tags.push('ソロ');
   for (const f of ['事務所', '専業', '顔出し', '上京', '収益化', '炎上', '結婚', '犬']) if (s.flags.has(f)) tags.push(f === '炎上' ? '🔥炎上中' : f);
+  const money = yen(s.money), mcls = money.length > 12 ? 'l2' : money.length > 9 ? 'l1' : '';
   $('#hud').innerHTML = `
-   <div class="head"><div style="min-width:0"><div class="who">${esc(s.name)}</div><div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
+   <div class="head"><div style="min-width:0"><div class="who">${esc(s.name)}</div><div class="tags">${s.pauseNext ? '<span class="tag pause">⏸ 活動休止</span>' : ''}${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
    <div class="age"><b>${s.age}</b> 歳</div></div>
    <div class="big"><div class="b-sub" id="hSub"><b>${fmt(s.subs)}</b><span>チャンネル登録者</span></div>
-     <div class="b-yen ${s.money < 0 ? 'neg' : ''}" id="hYen"><b>${yen(s.money)}</b><span>資金</span></div></div>
+     <div class="b-yen ${s.money < 0 ? 'neg' : ''}" id="hYen"><b class="${mcls}">${money}</b><span>資金</span></div></div>
    <div class="stats">${STAT7.map(k => `<div class="stat c-${k} ${(k === 'メンタル' || k === '運') && s.st[k] < 30 ? 'low' : ''}" id="st-${k}"><b>${s.st[k]}</b><span>${k}</span><div class="meter"><i style="width:${s.st[k]}%"></i></div></div>`).join('')}</div>
-   ${s.buzz ? `<div class="buzzbar">★ BUZZ TIME ${s.buzz}年目 ★</div>` : ''}`;
+   ${s.buzz ? `<div class="buzzbar"><i>★</i> BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${D.settings.buzzCont}%</small></div>` : ''}`;
   if (prevHud) {
     if (prevHud.subs !== s.subs) $('#hSub').classList.add('bump');
     for (const k of STAT7) if (prevHud.st[k] !== s.st[k]) $('#st-' + k).classList.add('bump');
@@ -267,10 +332,38 @@ function renderHud() {
   prevHud = { subs: s.subs, st: { ...s.st } };
   document.body.classList.toggle('fever', !!s.buzz);
 }
-function fxHtml(d) {
+function fxChips(d) {
   const keys = ['登録者', '資金', ...STAT7];
-  const out = keys.filter(k => d && d[k]).map(k => { const v = d[k]; return `<em class="${v > 0 ? 'up' : 'down'}">${k} ${v > 0 ? '+' : ''}${k === '資金' ? yen(v) : fmt(v)}</em>`; });
+  return keys.filter(k => d && d[k]).map(k => { const v = d[k]; return `<em class="${v > 0 ? 'up' : 'down'}">${k} ${v > 0 ? '+' : ''}${k === '資金' ? yen(v) : k === '登録者' ? v.toLocaleString() : v}</em>`; });
+}
+function fxHtml(d) {
+  const out = fxChips(d);
   return out.length ? `<div class="fx">${out.join('')}</div>` : '';
+}
+// 選択肢を選ぶ前に見せる増減（シートの数字そのまま。スキルが60・80以上だと実際の上がり幅は小さくなる）
+function parseFailFx(t) {
+  const o = {};
+  (t || '').split(/[,、，]/).forEach(p => { const m = p.trim().match(/^(.+?)\s*([+-]\d+)$/); if (m) o[m[1].trim().replace('(円)', '')] = +m[2]; });
+  return o;
+}
+function flagHints(flags) {
+  const S = D.settings, out = [];
+  for (const f of flags || []) {
+    if (f === 'グループ') out.push(`登録者の伸び ×${S.groupMul}`);
+    else if (f === 'バズタイム') out.push('BUZZ TIME 突入');
+    else if (f === '-炎上') out.push('炎上がおさまる');
+    else if (f === '収益化') out.push('収益化');
+    else if (f === '活動休止') out.push('1年活動休止');
+    else if (f === '大量離脱') out.push(`登録者 -${S.purgePct}%`);
+  }
+  return out;
+}
+function optFxHtml(o) {
+  const chips = [...fxChips(o.fx), ...flagHints(o.flags).map(h => `<em class="hint">${h}</em>`)];
+  if (o.rate != null) chips.unshift(`<em class="rate">成功率 ${o.rate}%</em>`);
+  if (!chips.length) chips.push('<em class="none">変化なし</em>');
+  const fail = o.rate != null ? fxChips(parseFailFx(o.failFx)).map(x => x.replace(/<[^>]+>/g, '')).join('、') : '';
+  return `<div class="fx">${chips.join('')}</div>${fail ? `<div class="failfx">失敗すると ${fail}</div>` : ''}`;
 }
 function post({ cls = '', meta = '', title = '', body = '', d = null, html = '' }) {
   const el = document.createElement('div');
@@ -299,6 +392,76 @@ function confetti(n = 60) {
 }
 const BIG_VENUE = /アリーナ|武道館|ドーム|ワールド/;
 
+/* ---------- BUZZ TIME の演出（パチンコ風） ---------- */
+function pachi(html, cls = '') {
+  const o = document.createElement('div'); o.className = 'pachi ' + cls;
+  o.innerHTML = `<div class="rays"></div>${html}`;
+  document.body.appendChild(o); return o;
+}
+function closePachi(o) { o.classList.add('out'); setTimeout(() => o.remove(), 360); }
+function shakeApp() { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
+function coins(n = 40) {
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'coin';
+    c.style.left = Math.random() * 100 + 'vw'; const z = 12 + Math.random() * 12; c.style.width = c.style.height = z + 'px';
+    c.style.animationDuration = (1.1 + Math.random() * 1.4) + 's'; c.style.animationDelay = Math.random() * .6 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3300);
+  }
+}
+function sparks(n = 14) {
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'spark'; c.textContent = '✦';
+    c.style.left = 5 + Math.random() * 90 + 'vw'; c.style.top = 10 + Math.random() * 80 + 'vh';
+    c.style.animationDelay = Math.random() * 1.4 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 2600);
+  }
+}
+const T = () => (auto ? 0.75 : 1);   // オート中は少し早く
+async function buzzEntry(rate) {
+  const o = pachi('<div class="pre">！？</div>');
+  await wait(550 * T());
+  o.innerHTML = `<div class="rays"></div><div class="strobe"></div><div class="geki">激アツ</div><div class="gold">BUZZ<br>TIME</div><div class="psub">突入!!</div><div class="prate">継続率 ${rate}%</div>`;
+  shakeApp(); coins(60); sparks(16); confetti(50);
+  await wait(2300 * T());
+  closePachi(o);
+}
+// 継続抽選：3つのリールが止まる。当たり＝7・7・7
+const SYM = [['7', 's7'], ['♪', 'sp'], ['★', 'ss'], ['♥', 'sp'], ['BAR', 'sb'], ['♫', 'sn']];
+const symHtml = x => `<span class="${x[1]}">${x[0]}</span>`;
+const randSym = (no7) => { const a = no7 ? SYM.slice(1) : SYM; return a[Math.floor(Math.random() * a.length)]; };
+async function buzzJudge(hit, n, rate, gain) {
+  const o = pachi(`<div class="jt">BUZZ TIME 継続抽選</div><div class="reels"><div class="reel spin"></div><div class="reel spin"></div><div class="reel spin"></div></div><div class="msg"></div><div class="prate">継続率 ${rate}%</div>`);
+  const reels = [...o.querySelectorAll('.reel')], msg = o.querySelector('.msg');
+  const timers = reels.map(r => setInterval(() => { r.innerHTML = symHtml(randSym()); }, 55));
+  const reach = hit || Math.random() < 0.6;
+  const fin = hit ? [SYM[0], SYM[0], SYM[0]] : reach ? [SYM[0], SYM[0], randSym(true)] : [SYM[0], randSym(true), randSym()];
+  const stop = i => { clearInterval(timers[i]); reels[i].classList.remove('spin'); reels[i].classList.add('stop'); reels[i].innerHTML = symHtml(fin[i]); };
+  await wait(750 * T()); stop(0);
+  await wait(420 * T()); stop(1);
+  if (reach) {
+    msg.innerHTML = '<div class="reach">リーチ!!</div>'; shakeApp();
+    clearInterval(timers[2]);                        // 3つ目はだんだん遅くなる
+    for (const ms of [80, 110, 150, 200, 260, 330]) { reels[2].innerHTML = symHtml(randSym()); await wait(ms * T()); }
+  } else await wait(450 * T());
+  stop(2);
+  if (hit) {
+    reels.forEach(r => r.classList.add('win'));
+    o.insertAdjacentHTML('beforeend', '<div class="strobe" style="position:absolute;inset:0"></div>');
+    msg.innerHTML = `<div class="gold m">${n}連チャン!!</div>`;
+    shakeApp(); coins(70); sparks(18);
+    await wait(1700 * T());
+  } else {
+    o.classList.add('lose');
+    msg.innerHTML = `<div class="lostxt">BUZZ TIME 終了<small>${n}連チャン ／ 登録者 +${gain.toLocaleString()}人</small></div>`;
+    await wait(1700 * T());
+  }
+  closePachi(o);
+}
+async function gloom(title, sub, ms = 1800) {
+  const o = document.createElement('div'); o.className = 'gloom'; o.innerHTML = `<b>${title}</b><small>${sub}</small>`;
+  document.body.appendChild(o); await wait(ms * T()); o.remove();
+}
+
 async function onEmit(type, p) {
   switch (type) {
     case 'year': {
@@ -312,8 +475,9 @@ async function onEmit(type, p) {
         await wait(auto ? 700 : 1000); t.remove();
       }
       const fire = e.cat === '炎上' || e.cat === '身バレ';
-      const cls = [e.kind === '悪い' ? 'bad' : '', fire ? 'fire' : '', e.rar === 'SSR' && e.kind !== '悪い' ? 'ssr' : '', e.rar === 'UR' && e.kind !== '悪い' ? 'ur' : ''].join(' ');
-      post({ cls, meta: `<span class="rar r-${e.rar}">${e.rar}</span>${fire ? `<span class="stamp">${esc(e.cat)}</span>` : ''}<span class="cat">${esc(e.cat || '')}</span>`, title: esc(e.title), body: esc(e.body), d: p.d });
+      const cls = [e.kind === '悪い' ? 'bad' : '', fire ? 'fire' : '', e.rar === 'SSR' && e.kind !== '悪い' ? 'ssr' : '', e.rar === 'UR' && e.kind !== '悪い' ? 'ur' : '', s.buzz && e.kind !== '悪い' ? 'inbuzz' : ''].join(' ');
+      if (p.purge) { await gloom('大量離脱', `登録者 ${(-p.d.登録者).toLocaleString()}人 が離れていった`, 1600); }
+      post({ cls, meta: `<span class="rar r-${e.rar}">${e.rar}</span>${fire ? `<span class="stamp">${esc(e.cat)}</span>` : ''}${p.purge ? '<span class="stamp">大量離脱</span>' : ''}<span class="cat">${esc(e.cat || '')}</span>`, title: esc(e.title), body: esc(e.body), d: p.d });
       renderHud();
       if (e.rar === 'UR' && e.kind !== '悪い') confetti(40);
       await wait(speed()); break;
@@ -331,26 +495,40 @@ async function onEmit(type, p) {
       pendingChoiceEl = null; renderHud(); await wait(speed()); break;
     }
     case 'growth': {
-      post({ cls: 'sys', title: s.buzz ? '🌈 この1年の伸び（バズタイム中）' : 'この1年の積み重ね', d: p.d });
+      if (s.buzz) post({ cls: 'buzz', title: `BUZZ TIME ${s.buzz}連チャン目の伸び`, html: `<div class="bignum">+${(p.d.登録者 || 0).toLocaleString()}人</div>`, d: { ...p.d, 登録者: 0 } });
+      else post({ cls: 'sys', title: 'この1年の積み重ね', d: p.d });
       renderHud(); await wait(speed()); break;
+    }
+    case 'pauseStart': {
+      renderHud();
+      await gloom('活動休止', '次の1年は、配信も投稿もできない');
+      post({ cls: 'pause', title: '⏸ 活動休止を発表', body: 'この年の活動はここまで。次の1年は表に出ない。' });
+      await wait(speed()); break;
+    }
+    case 'pauseYear': {
+      post({ cls: 'pause', title: '⏸ 活動休止中', body: '配信も投稿もない1年。そのあいだに、少しずつ登録者が離れていった。', d: p.d });
+      renderHud(); await wait(speed() + 300); break;
     }
     case 'milestone': {
       post({ cls: 'mile', meta: '🎉 節目', title: esc(p.m.title), body: esc(p.m.body), d: p.d });
       renderHud(); await wait(speed()); break;
     }
     case 'buzzStart': {
-      overlay('BUZZ TIME!!<small>バズタイム突入</small>'); confetti(70);
-      renderHud(); await wait(700);
-      post({ cls: 'buzz', title: 'BUZZ TIME 突入！', body: 'おすすめ、切り抜き、ショート。どこを開いても自分の名前がある。' });
+      await buzzEntry(p.rate);
+      renderHud();
+      post({ cls: 'buzz', title: 'BUZZ TIME 突入!!', body: 'おすすめ、切り抜き、ショート。どこを開いても自分の名前がある。' });
       await wait(speed()); break;
     }
     case 'buzzCont': {
-      post({ cls: 'buzz', title: `BUZZ TIME 継続！ ${p.n}年目`, body: '勢いが止まらない。' });
-      overlay(`${p.n}連チャン!!<small>バズタイム継続</small>`, 1200);
-      renderHud(); await wait(speed()); break;
+      await buzzJudge(true, p.n, p.rate, p.gain);
+      renderHud();
+      post({ cls: 'buzz', title: `${p.n}連チャン!! BUZZ TIME 継続`, body: '勢いが止まらない。次の1年もバズが続く。' });
+      await wait(speed()); break;
     }
     case 'buzzEnd': {
-      post({ cls: 'sys', title: `バズタイム終了（${p.years}年間）`, body: `この波で登録者 +${fmt(p.gain)}人。` });
+      if (p.reason !== 'pause') await buzzJudge(false, p.years, p.rate, p.gain);
+      renderHud();
+      post({ cls: 'sys', title: `BUZZ TIME 終了（${p.years}連チャン）`, body: `${p.reason === 'pause' ? '活動休止で、波は途切れた。' : ''}この波で登録者 +${p.gain.toLocaleString()}人。` });
       await wait(speed()); break;
     }
     case 'end': {
@@ -367,7 +545,7 @@ function onChoose(c) {
     const box = document.createElement('div');
     c.opts.forEach((o, i) => {
       const b = document.createElement('button'); b.className = 'opt';
-      b.innerHTML = `<span>${esc(o.text)}</span>${o.rate != null ? `<small>成功率 ${o.rate}%</small>` : ''}`;
+      b.innerHTML = `<span class="ot">${esc(o.text)}</span>${optFxHtml(o)}`;
       b.onclick = () => {
         box.remove();
         // 選んだあとの結果は choiceResult で出す
@@ -420,7 +598,7 @@ function renderResult(end) {
     <div class="grid">
       <div class="wide"><b>${fmt(s.peakSubs)}</b>最高登録者</div><div class="wide"><b>${yen(s.money)}</b>資金</div>
       ${STAT7.map(k => `<div><b>${s.st[k]}</b>${k}</div>`).join('')}
-      <div><b>${s.buzzCount}</b>バズ</div>
+      <div><b>${s.buzzCount}</b>バズ</div><div><b>${s.buzzBest}</b>最大連チャン</div>
     </div>
   </div>
   <div class="panel"><div class="endtext">${esc(end.body)}</div>${end.line ? `<p class="note" style="margin-top:8px">${esc(end.line)}</p>` : ''}</div>

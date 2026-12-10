@@ -3,14 +3,14 @@
    データは data.js（入力シートから自動生成）。 */
 (function (root) {
   'use strict';
-  const STATS = ['歌', '顔', 'トーク', 'メンタル', '運', 'ゲーム', '編集'];
-  const GROW = ['歌', 'トーク', 'ゲーム', '編集'];          // 毎年少しずつ伸びる
+  const STATS = ['歌', '顔', 'トーク', 'メンタル', '運', 'ゲーム'];
+  const GROW = ['歌', 'トーク', 'ゲーム'];          // 毎年少しずつ伸びる
   const RAR = ['N', 'R', 'SR', 'SSR', 'UR'];
 
   // 結果画面の「同い年の歌い手 N 人中 X 位」用。sim.html で 2万回まわした最高登録者の分布（%点ごと）
   const POOL = 100000;
   // 2%刻み（下位0%〜上位0%）の最高登録者。数値を変えたら sim.html の最後の行で作り直す
-  let RANK_TABLE = [283,1799,2298,2624,2879,4565,6725,8810,10977,13167,15430,17310,19031,20791,22619,24640,26928,30377,33314,36210,39087,42299,45526,49436,55109,61051,66035,71460,77217,84926,94780,102745,111332,121225,132909,144303,158745,176433,195117,226072,253212,283353,320816,361820,410100,477792,556003,673504,811649,1097153,3659139];
+  let RANK_TABLE = [356,1840,2356,2675,2968,6013,9026,11316,13278,15346,16997,18485,20193,21740,23343,24991,27184,30069,32356,34648,36932,39639,42651,45682,48686,52699,58540,63198,68212,74055,79689,87826,96463,104469,113536,124611,137788,152520,169369,188757,217791,248914,280157,324779,371843,434882,541550,675240,840730,1170622,4129420];
 
   const rnd = Math.random;
   const pick = a => a[Math.floor(rnd() * a.length)];
@@ -72,7 +72,7 @@
       s.peakSubs = Math.max(s.peakSubs, s.subs);
       return d;
     }
-    // 歌・顔・トーク・ゲーム・編集は、高くなるほど上がりにくい（メンタル・運はそのまま）
+    // 歌・顔・トーク・ゲームは、高くなるほど上がりにくい（メンタル・運はそのまま）
     function skillGain(k, cur, v) {
       if (v <= 0 || k === 'メンタル' || k === '運') return v;
       let m = 1;
@@ -80,15 +80,29 @@
       const x = v * m, base = Math.floor(x);
       return base + (rnd() < x - base ? 1 : 0);
     }
-    // フラグ：「-炎上」で外す。「バズタイム」はバズタイムに入る合図
+    // フラグ：「-炎上」で外す。「バズタイム」「活動休止」「大量離脱」は合図（保存しない）
+    const SIGNALS = { 'バズタイム': 'buzz', '活動休止': 'pause', '大量離脱': 'purge' };
     function addFlags(list) {
-      let buzz = false;
+      const sig = {};
       for (const f of list || []) {
         if (f.startsWith('-')) s.flags.delete(f.slice(1));
-        else if (f === 'バズタイム') buzz = true;
+        else if (SIGNALS[f]) sig[SIGNALS[f]] = true;
         else s.flags.add(f);
       }
-      return buzz;
+      return sig;
+    }
+    // 大量離脱：今の登録者の○%が一気に離れる
+    function purge(d) {
+      const lose = Math.round(s.subs * S.purgePct / 100);
+      s.subs -= lose; d.登録者 = (d.登録者 || 0) - lose;
+    }
+    // 合図の後始末（活動休止・バズ突入）
+    async function signals(sig, why) {
+      if (sig.pause) {
+        s.pauseNext = true;
+        if (s.buzz) await endBuzz('pause');
+        await emit('pauseStart', {});
+      } else if (sig.buzz) await enterBuzz(why);
     }
 
     /* ---------- 抽選 ---------- */
@@ -138,7 +152,7 @@
 
     function start(name) {
       const st = {};
-      for (const k of ['歌', '顔', 'トーク', 'ゲーム', '編集']) st[k] = num(...S.init[k]);
+      for (const k of ['歌', '顔', 'トーク', 'ゲーム']) st[k] = num(...S.init[k]);
       st.メンタル = S.mental; st.運 = S.luck + num(-S.luckJitter, S.luckJitter);
       // 隠し設定（星回り）：見えない倍率。結果画面で明かす
       const F = S.fate, tw = F.weights.reduce((a, b) => a + b, 0);
@@ -149,7 +163,8 @@
         money: S.money, subs: S.subs, peakSubs: S.subs, flags: new Set(),
         usedE: new Set(), usedC: new Set(), miles: new Set(), recent: [], recentC: [],
         fate: { name: F.names[fate], mul: F.muls[fate], rank: fate },
-        buzz: 0, buzzTotal: 0, buzzGain: 0, buzzCount: 0, venues: [], venueMax: -1, history: [], picks: [], end: null,
+        buzz: 0, buzzTotal: 0, buzzGain: 0, buzzCount: 0, buzzBest: 0, pauseNext: false, pauses: 0,
+        venues: [], venueMax: -1, history: [], picks: [], end: null,
       };
       return s;
     }
@@ -157,21 +172,27 @@
     async function runEvent(e, kind) {
       s.usedE.add(e.id);
       if (!isVenue(e)) s.recent = [...s.recent.slice(-7), e.id];
-      const buzz = addFlags(e.flags);
+      const sig = addFlags(e.flags);
       let fx = e.fx;
       if (!isVenue(e) && fx.登録者 > 0) {   // 小さいチャンネルが出来事1つで急に大きくなりすぎないように
         fx = { ...fx, 登録者: Math.round(s.fate.mul * Math.min(fx.登録者, s.subs * S.evCapMul + S.evCapAdd)) };
       }
       const d = apply(fx);
+      if (sig.purge) purge(d);
       if (isVenue(e)) { s.venues.push({ age: s.age, title: e.title }); s.venueMax = Math.max(s.venueMax, venueNeed(e)); }
-      await emit(kind || 'event', { e, d });
-      if (buzz) await enterBuzz('event');
+      await emit(kind || 'event', { e, d, purge: !!sig.purge, pause: !!sig.pause });
+      await signals(sig, 'event');
     }
 
     async function enterBuzz(why) {
-      if (!S.buzzOn || s.buzz) return;
+      if (!S.buzzOn || s.buzz || s.pauseNext) return;
       s.buzz = 1; s.buzzCount++; s.buzzGain = 0;
-      await emit('buzzStart', { why });
+      await emit('buzzStart', { why, rate: S.buzzCont });
+    }
+    async function endBuzz(reason) {
+      const years = s.buzz;
+      s.buzz = 0;
+      await emit('buzzEnd', { years, gain: s.buzzGain, reason, rate: S.buzzCont });
     }
 
     async function choose(c) {
@@ -180,12 +201,12 @@
       const i = await opts.choose(c, s);
       const o = c.opts[i];
       const ok = o.rate == null || rnd() * 100 < o.rate;
-      let d, buzz = false;
-      if (ok) { d = apply(o.fx); buzz = addFlags(o.flags); }
+      let d, sig = {};
+      if (ok) { d = apply(o.fx); sig = addFlags(o.flags); if (sig.purge) purge(d); }
       else d = apply(parseFx(o.failFx));
       s.picks.push({ age: s.age, id: c.id, opt: o.text, ok });
       await emit('choiceResult', { c, o, ok, d, text: ok ? o.result : o.failText });
-      if (buzz) await enterBuzz('choice');
+      await signals(sig, 'choice');
     }
 
     function growth() {
@@ -194,9 +215,7 @@
       if (S.growOn) {
         for (const k of GROW) { const b = s.st[k]; s.st[k] = clamp(b + skillGain(k, b, S.skillGrow), 0, 100); add(k, s.st[k] - b); }
       }
-      { // 運は毎年少しずつ 50 に戻る（下がりっぱなし・上がりっぱなしを防ぐ）
-        const b = s.st.運, step = Math.min(S.luckHeal, Math.abs(50 - b));
-        s.st.運 = b + (b < 50 ? step : -step); add('運', s.st.運 - b); }
+      luckDrift(add);
       { // 休んで戻る分 − 活動の疲れ（登録者が多いほど、バズ中ほど疲れる）
         const tired = S.tiredBase + S.tiredPerDigit * Math.log10(s.subs + 1) + (s.buzz ? S.tiredBuzz : 0);
         const b = s.st.メンタル; s.st.メンタル = clamp(Math.round(b + S.mentalHeal - tired), 0, 100); add('メンタル', s.st.メンタル - b); }
@@ -220,15 +239,20 @@
       if (s.flags.has('収益化')) { const inc = Math.round(S.incomeBase + s.subs * S.incomePer); s.money += inc; add('資金', inc); }
       return d;
     }
+    // 運は毎年少しずつ 50 に戻る（下がりっぱなし・上がりっぱなしを防ぐ）
+    function luckDrift(add) {
+      const b = s.st.運, step = Math.min(S.luckHeal, Math.abs(50 - b));
+      s.st.運 = b + (b < 50 ? step : -step); add('運', s.st.運 - b);
+    }
 
     async function milestones() {
       for (const m of D.milestones) {
         if (s.miles.has(m.id) || s.subs < m.at) continue;
         s.miles.add(m.id);
-        const buzz = addFlags(m.flags);
+        const sig = addFlags(m.flags);
         const d = apply(m.fx);
         await emit('milestone', { m, d });
-        if (buzz) await enterBuzz('milestone');
+        await signals(sig, 'milestone');
       }
     }
 
@@ -239,49 +263,20 @@
       return end;
     }
 
-    async function year() {
-      if (s.end) return s.end;
-      const yearStart = s.subs;
-      await emit('year', { age: s.age });
+    // 活動休止の1年：出来事・選択・ライブ・伸びはなし。登録者が減り、メンタルが戻る
+    async function pauseYear() {
+      s.pauseNext = false; s.pauses++;
+      const d = {};
+      const add = (k, v) => { if (v) d[k] = (d[k] || 0) + v; };
+      const lose = Math.round(s.subs * S.pauseLossPct / 100);
+      s.subs -= lose; add('登録者', -lose);
+      const b = s.st.メンタル; s.st.メンタル = clamp(b + S.pauseMental, 0, 100); add('メンタル', s.st.メンタル - b);
+      luckDrift(add);
+      await emit('pauseYear', { d });
+    }
 
-      // バズタイム：突入の抽選（運が高いほど入りやすい）
-      if (S.buzzOn && !s.buzz && rnd() * 100 < S.buzzRate + (s.st.運 - 50) * 0.06) await enterBuzz('year');
-
-      // 固定の選択
-      for (const c of D.choices.filter(c => c.mode === '固定' && c.min === s.age && !s.usedC.has(c.id) && check(c.cond))) {
-        await emit('choice', { c, fixed: true });
-        await choose(c);
-      }
-      // ときどき出る選択
-      for (let i = 0; i < (S.choicePerYear || 1); i++) {
-        if (rnd() * 100 >= S.choiceRate) continue;
-        const c = pickChoice();
-        if (c) { await emit('choice', { c, fixed: false }); await choose(c); }
-      }
-      // ライブ
-      if (rnd() * 100 < S.liveRate) { const v = nextVenue(); if (v) await runEvent(v, 'live'); }
-      // ランダムな出来事
-      const seen = new Set();
-      const count = s.buzz ? S.buzzEvents : S.randomPerYear;
-      for (let i = 0; i < count; i++) {
-        const e = pickEvent(seen);
-        if (!e) break;
-        seen.add(e.id);
-        await runEvent(e);
-      }
-      // 1年の積み重ね
-      const g = growth();
-      await emit('growth', { d: g });
-      await milestones();
-
-      // バズタイムの継続
-      if (s.buzz) {
-        s.buzzTotal++;
-        if (s.buzz < S.buzzMax && rnd() * 100 < S.buzzCont) { s.buzz++; await emit('buzzCont', { n: s.buzz }); }
-        else { await emit('buzzEnd', { years: s.buzz, gain: s.buzzGain }); s.buzz = 0; }
-      }
+    async function yearEnd(yearStart) {
       s.history.push({ age: s.age, subs: s.subs, gain: s.subs - yearStart });
-
       // 途中で終わる
       for (const x of D.earlyEnds) {
         if (inAge(x) && check(x.cond) && rnd() * 100 < x.rate) {
@@ -294,6 +289,55 @@
         return finish({ kind: 'end', key: e.title, title: e.title, name: e.title, body: e.body, line: e.line, type: e.type });
       }
       return null;
+    }
+
+    async function year() {
+      if (s.end) return s.end;
+      const yearStart = s.subs;
+      await emit('year', { age: s.age });
+
+      if (s.pauseNext) { await pauseYear(); return yearEnd(yearStart); }
+
+      // バズタイム：突入の抽選（運が高いほど入りやすい）
+      if (S.buzzOn && !s.buzz && rnd() * 100 < S.buzzRate + (s.st.運 - 50) * 0.06) await enterBuzz('year');
+
+      // 固定の選択（休止で飛ばした年齢のものは、次の年に出る）
+      for (const c of D.choices.filter(c => c.mode === '固定' && c.min <= s.age && !s.usedC.has(c.id) && check(c.cond))) {
+        await emit('choice', { c, fixed: true });
+        await choose(c);
+      }
+      // ときどき出る選択
+      for (let i = 0; i < (S.choicePerYear || 1) && !s.pauseNext; i++) {
+        if (rnd() * 100 >= S.choiceRate) continue;
+        const c = pickChoice();
+        if (c) { await emit('choice', { c, fixed: false }); await choose(c); }
+      }
+      // ライブ
+      if (!s.pauseNext && rnd() * 100 < S.liveRate) { const v = nextVenue(); if (v) await runEvent(v, 'live'); }
+      // ランダムな出来事（活動休止が決まったら、その年の残りはなし）
+      const seen = new Set();
+      const count = s.buzz ? S.buzzEvents : S.randomPerYear;
+      for (let i = 0; i < count && !s.pauseNext; i++) {
+        const e = pickEvent(seen);
+        if (!e) break;
+        seen.add(e.id);
+        await runEvent(e);
+      }
+      // 1年の積み重ね
+      const g = growth();
+      await emit('growth', { d: g });
+      await milestones();
+
+      // バズタイムの継続抽選（スロットの確変のように、当たるかぎり続く）
+      if (s.buzz) {
+        s.buzzTotal++;
+        s.buzzBest = Math.max(s.buzzBest, s.buzz);
+        if (s.buzz < S.buzzMax && rnd() * 100 < S.buzzCont) {
+          s.buzz++; s.buzzBest = Math.max(s.buzzBest, s.buzz);
+          await emit('buzzCont', { n: s.buzz, rate: S.buzzCont, gain: s.buzzGain });
+        } else await endBuzz(s.buzz >= S.buzzMax ? 'max' : 'miss');
+      }
+      return yearEnd(yearStart);
     }
 
     return { start, year, get state() { return s; }, check };
