@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>歌い手人生シミュレーター</title>
+<meta name="claude:search" content="ネット歌い手の15歳から35歳までを1年ずつ進める人生シミュレーションゲーム。出来事が自動で起き、ときどき選択肢を選び、登録者数・ステータス・ライブ会場が変わっていく。明るいパステル調の画面で、バズタイム演出、結末の図鑑、同い年の中での順位が出る。診断・人生ゲーム系のブラウザゲーム。">
+<style>
+:root{
+  --bg:#fff7fb;--paper:#fff;--ink:#3b3350;--muted:#8a829c;--line:#f2e4ef;
+  --pink:#ff6fae;--lav:#9f83f2;--mint:#3fcfae;--sky:#5aaeff;--lemon:#ffc94a;--coral:#ff8a6b;
+  --grad:linear-gradient(135deg,#ff92c2 0%,#b59bff 55%,#7fd0ff 100%);
+  --rainbow:linear-gradient(90deg,#ff6fae,#ffb15a,#ffe15a,#5fe0a8,#5aaeff,#b07dff,#ff6fae);
+  --shadow:0 8px 24px #9f83f222;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","BIZ UDPGothic","Meiryo UI",sans-serif;line-height:1.65;transition:background .6s}
+body.fever{background:linear-gradient(180deg,#fff0f8,#f4efff 40%,#eefaff)}
+button,input{font:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:auto;padding:16px 14px 120px;min-height:100svh}
+.hidden{display:none!important}
+
+/* はじめの画面 */
+.hero{text-align:center;padding:26px 6px 8px}
+.brand{font-size:11px;letter-spacing:.25em;color:var(--lav);font-weight:800}
+h1{font-size:30px;line-height:1.3;margin:8px 0 6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:13px;margin:0 0 18px}
+.mic{font-size:44px;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.panel h2{font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--ink);outline:none}
+input:focus{border-color:var(--lav)}
+.dice{border:0;border-radius:12px;background:#f3eefc;padding:0 14px;font-size:18px}
+.primary{border:0;border-radius:16px;padding:15px;font-weight:800;width:100%;color:#fff;background:var(--grad);box-shadow:0 6px 18px #b59bff55;font-size:16px}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.5}
+.secondary{border:0;border-radius:14px;padding:13px;font-weight:700;width:100%;background:#f3eefc;color:var(--ink);margin-top:8px}
+.howto{font-size:12px;color:var(--muted);margin:0;padding-left:18px}
+.howto li{margin:2px 0}
+
+/* 上の固定表示 */
+.hud{position:sticky;top:0;z-index:5;margin:-16px -14px 0;padding:12px 14px 10px;background:#fff7fbee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transition:background .6s}
+body.fever .hud{background:#fff2fae8}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.who{font-weight:900;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.tag{font-size:10px;font-weight:800;padding:1px 7px;border-radius:9px;background:#f3eefc;color:var(--lav)}
+.age{font-size:12px;color:var(--muted);white-space:nowrap}
+.age b{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:1.5fr 1fr;gap:7px;margin-top:8px}
+.big div{border-radius:14px;padding:7px 10px;color:#fff;position:relative;overflow:hidden}
+.big b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.big span{font-size:10px;opacity:.95;font-weight:700}
+.b-sub{background:linear-gradient(135deg,#ff86bb,#ff5f9e)}
+.b-yen{background:linear-gradient(135deg,#46d3b3,#2fb596)}
+.b-yen.neg{background:linear-gradient(135deg,#ff9a7a,#f0645a)}
+.stats{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:7px}
+.stat{text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 2px 5px}
+.stat b{display:block;font-size:15px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:9px;color:var(--muted);font-weight:700}
+.meter{height:4px;background:#f3eefc;border-radius:9px;overflow:hidden;margin:3px 4px 0}
+.meter i{display:block;height:100%;border-radius:9px;transition:width .5s}
+.c-歌 i{background:var(--pink)}.c-顔 i{background:var(--lav)}.c-トーク i{background:var(--sky)}.c-メンタル i{background:var(--mint)}
+.c-運 i{background:var(--lemon)}.c-ゲーム i{background:var(--coral)}.c-編集 i{background:#8fb3ff}
+.stat.low{border-color:#ffc2d4;background:#fff3f7}
+.stat.low b{color:#e0457c}
+.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.15)}}
+.buzzbar{margin-top:7px;text-align:center;font-weight:900;font-size:13px;color:#fff;background:var(--rainbow);background-size:300% 100%;animation:rb 2.4s linear infinite;border-radius:10px;padding:4px;letter-spacing:.08em;text-shadow:0 1px 2px #0003}
+@keyframes rb{to{background-position:300% 0}}
+
+/* タイムライン */
+.tl{margin-top:10px}
+.yearline{display:flex;align-items:center;gap:10px;margin:22px 0 6px;font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.1em}
+.yearline::before,.yearline::after{content:"";flex:1;height:1px;background:var(--line)}
+.post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin:9px 0;box-shadow:var(--shadow);animation:pop .35s ease}
+@keyframes pop{from{transform:translateY(10px);opacity:0}}
+.meta{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.cat{font-size:10px;color:var(--muted)}
+.ttl{font-weight:800;margin:3px 0 1px;font-size:15px}
+.body{font-size:14px}
+.fx{font-size:12px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.fx em{font-style:normal;padding:1px 8px;border-radius:9px;background:#f3eefc;font-weight:700}
+.fx em.up{background:#e2f8f1;color:#1f9b7f}.fx em.down{background:#ffe7ef;color:#d43f75}
+.rar{font-weight:900;font-size:10px;padding:1px 7px;border-radius:7px;color:#fff;letter-spacing:.05em}
+.r-N{background:#c9c2d8}.r-R{background:var(--sky)}.r-SR{background:var(--lav)}
+.r-SSR{background:linear-gradient(90deg,#ff6fae,#ffb15a)}.r-UR{background:var(--rainbow);background-size:200% 100%;animation:rb 2s linear infinite}
+.post.bad{border-color:#ffd0df;background:#fffafc}
+.post.fire{border:2px solid #ff8fa8;background:linear-gradient(180deg,#fff4f6,#fff)}
+.stamp{font-size:10px;font-weight:900;color:#fff;background:#ff5f86;padding:1px 7px;border-radius:7px}
+.post.ssr{border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#ff6fae,#ffb15a) border-box}
+.post.ur{border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--rainbow) border-box}
+.post.mile{border:2px solid var(--lemon);background:#fffcf0}
+.post.sys{background:#f9f6ff;border-style:dashed;box-shadow:none;padding:8px 12px}
+.post.sys .ttl{font-size:13px}
+.post.buzz{background:var(--rainbow);background-size:300% 100%;animation:pop .35s ease,rb 3s linear infinite;color:#fff;border:0;text-align:center}
+.post.buzz .ttl{font-size:20px;letter-spacing:.1em;text-shadow:0 2px 4px #0003}
+.post.buzz .body{text-shadow:0 1px 2px #0003}
+.post.buzz .fx em{background:#ffffffd0}
+.teaser{text-align:center;font-weight:900;color:var(--lav);padding:14px;letter-spacing:.15em;animation:flash .25s steps(2) infinite}
+.teaser.gold{color:#ff9d2f}.teaser.rainbow{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:rb 1s linear infinite}
+@keyframes flash{50%{opacity:.45}}
+
+/* ライブ（チケット） */
+.ticket{display:flex;border-radius:16px;overflow:hidden;margin:10px 0;box-shadow:0 8px 22px #ff6fae33;animation:pop .4s ease}
+.ticket .l{flex:1;padding:12px 14px;background:linear-gradient(135deg,#ff8fc2,#b59bff);color:#fff}
+.ticket .r{width:74px;background:#fff;border-left:2px dashed #ffc2dc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--muted);font-weight:800}
+.ticket .r b{font-size:22px;color:var(--pink)}
+.ticket .kick{font-size:10px;letter-spacing:.2em;font-weight:800;opacity:.9}
+.ticket .vn{font-size:18px;font-weight:900;line-height:1.35;margin:2px 0}
+.ticket .fx em{background:#ffffffd8;color:var(--ink)}
+.ticket.huge .l{background:var(--rainbow);background-size:300% 100%;animation:rb 3s linear infinite}
+
+/* 選択 */
+.choice{border:2px solid var(--lav)}
+.choice .fork{font-size:10px;font-weight:900;color:#fff;background:var(--lav);padding:1px 8px;border-radius:7px}
+.choice.fixed{border-color:var(--pink)}.choice.fixed .fork{background:var(--pink)}
+.opt{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 13px;margin-top:8px;color:var(--ink);font-weight:700}
+.opt:hover{border-color:var(--lav);background:#faf7ff}
+.opt small{font-size:10px;color:var(--muted);white-space:nowrap}
+.picked{margin-top:8px;font-size:14px}
+.picked b{color:var(--lav)}
+.fail{color:#d43f75;font-weight:800}
+
+/* 下のボタン */
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff7fbec;backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.bottom>div{max-width:532px;margin:auto;display:flex;gap:8px}
+.bottom .primary{flex:1}
+.toggle{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:0 12px;font-weight:800;font-size:12px;color:var(--muted)}
+.toggle.on{border-color:var(--lav);color:#fff;background:var(--lav)}
+
+/* 演出 */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.overlay .txt{font-size:46px;font-weight:900;letter-spacing:.06em;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rb 1s linear infinite,zoom 1.4s ease forwards;filter:drop-shadow(0 4px 10px #b07dff66);text-align:center;line-height:1.2}
+.overlay .txt small{display:block;font-size:16px;letter-spacing:.2em}
+@keyframes zoom{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.confetti{position:fixed;top:-10px;z-index:19;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+
+/* 結果 */
+.card{background:var(--grad);border-radius:24px;padding:22px 18px;color:#fff;text-align:center;box-shadow:0 10px 30px #b59bff66;position:relative;overflow:hidden}
+.card.top{background:var(--rainbow);background-size:300% 100%;animation:rb 6s linear infinite}
+.card .kicker{font-size:11px;letter-spacing:.2em;opacity:.95;font-weight:700}
+.card .title{font-size:27px;font-weight:900;margin:6px 0 8px;line-height:1.35;text-shadow:0 2px 6px #0002}
+.card .type{display:inline-block;background:#ffffff38;border-radius:20px;padding:3px 12px;font-size:13px;font-weight:800}
+.card .rank{margin-top:12px;font-size:13px}
+.card .rank b{font-size:26px}
+.card .fate{margin-top:8px;font-size:12px;background:#ffffff26;border-radius:12px;padding:6px}
+.card .fate b{font-size:15px}
+.card .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;font-size:10px}
+.card .grid div{background:#ffffff2e;border-radius:10px;padding:5px 2px}
+.card .grid b{display:block;font-size:15px}
+.card .grid .wide{grid-column:span 2}
+.endtext{font-size:15px}
+.chart{width:100%;height:120px;display:block}
+.hist{font-size:13px;margin:0;padding:0;list-style:none}
+.hist li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.hist li span{color:var(--muted);font-size:12px;min-width:38px}
+.zukan{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.zukan div{border:1px dashed #e5d6ea;border-radius:12px;padding:8px 6px;font-size:12px;text-align:center;color:#c2b8d0}
+.zukan div.got{border-style:solid;border-color:var(--lav);color:var(--ink);background:#faf7ff;font-weight:700}
+.zukan div.early.got{border-color:#ffb3cd;background:#fff6fa}
+.zcount{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.zcount b{color:var(--lav);font-size:16px}
+.note{font-size:11px;color:var(--muted);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="bottom hidden" id="bottom"><div>
+  <button class="toggle" id="autoBtn" title="選択イベント以外は自動で進む">オート</button>
+  <button class="primary" id="nextBtn">次の1年へ</button>
+</div></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const D = window.GAME_DATA, E = window.UtaiteEngine;
+const STAT7 = ['歌', '顔', 'トーク', 'メンタル', '運', 'ゲーム', '編集'];
+const $ = q => document.querySelector(q);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e9 ? 0 : 1) + '億' : a >= 1e4 ? (a / 1e4).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + '万' : a.toLocaleString()); };
+const yen = n => (n < 0 ? '-' : '') + '¥' + fmt(Math.abs(n));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ZKEY = 'utaite_zukan_v1';
+let game = null, s = null, auto = false, busy = false, pendingChoiceEl = null;
+
+/* ---------------- はじめの画面 ---------------- */
+function randomName() { return D.names.a[Math.floor(Math.random() * D.names.a.length)] + D.names.b[Math.floor(Math.random() * D.names.b.length)]; }
+function renderSetup() {
+  document.body.classList.remove('fever');
+  $('#bottom').classList.add('hidden');
+  $('#app').innerHTML = `
+  <div class="hero">
+    <div class="mic">🎤</div>
+    <div class="brand">UTAITE LIFE SIMULATOR</div>
+    <h1>歌い手人生<br>シミュレーター</h1>
+    <p class="lead">15歳、はじめて歌を投稿した日から20年。<br>35歳のあなたは、どんな歌い手になっている？</p>
+  </div>
+  <div class="panel"><h2>活動名</h2>
+    <div class="row"><input id="nm" maxlength="14" placeholder="空欄ならランダム"><button class="dice" id="dice" title="ランダム">🎲</button></div>
+  </div>
+  <button class="primary" id="go">活動をはじめる</button>
+  <div class="panel"><h2>遊び方</h2><ul class="howto">
+    <li>1年ずつ進みます。出来事は自動で起き、ときどき選択がやってきます</li>
+    <li>17歳で「グループに入るか」の分かれ道があります</li>
+    <li>運が下がると、身バレや炎上が起きやすくなります</li>
+    <li>まれに<b>バズタイム</b>に突入。続くほど登録者が跳ね上がります</li>
+    <li>ライブハウスから、武道館・アリーナ・東京ドーム、その先まで</li>
+  </ul></div>
+  <div class="panel"><h2>結末の図鑑</h2>${zukanHtml()}</div>
+  <p class="note">人物・出来事はすべて架空です</p>`;
+  $('#dice').onclick = () => { $('#nm').value = randomName(); };
+  $('#go').onclick = start;
+}
+
+/* ---------------- ゲーム ---------------- */
+function start() {
+  game = E.create(D, { emit: onEmit, choose: onChoose });
+  s = game.start($('#nm').value.trim() || randomName());
+  $('#app').innerHTML = `<div class="hud" id="hud"></div><div class="tl" id="tl"></div>`;
+  $('#bottom').classList.remove('hidden');
+  $('#nextBtn').onclick = () => runYear();
+  $('#autoBtn').onclick = () => { auto = !auto; $('#autoBtn').classList.toggle('on', auto); if (auto && !busy) runYear(); };
+  $('#autoBtn').classList.toggle('on', auto);
+  renderHud();
+  post({ cls: 'sys', title: `${esc(s.name)} の活動がはじまった`, body: 'お年玉で買ったマイクと、家族が寝たあとの録音。ここから全部はじまる。' });
+  setNext();
+  if (auto) runYear();
+}
+function setNext() {
+  const b = $('#nextBtn'); b.disabled = false;
+  b.textContent = `${s.age}歳の1年へ`;
+}
+async function runYear() {
+  if (busy || !s || s.end) return;
+  busy = true; $('#nextBtn').disabled = true;
+  const end = await game.year();
+  busy = false;
+  if (end) return;
+  setNext();
+  if (auto) { await wait(450); if (auto && !busy) runYear(); }
+}
+const speed = () => (auto ? 280 : 420);
+
+let prevHud = null;
+function renderHud() {
+  const tags = [];
+  if (s.flags.has('グループ') && !s.flags.has('脱退')) tags.push('グループ'); else if (s.age >= 17) tags.push('ソロ');
+  for (const f of ['事務所', '専業', '顔出し', '上京', '収益化', '炎上', '結婚', '犬']) if (s.flags.has(f)) tags.push(f === '炎上' ? '🔥炎上中' : f);
+  $('#hud').innerHTML = `
+   <div class="head"><div style="min-width:0"><div class="who">${esc(s.name)}</div><div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>
+   <div class="age"><b>${s.age}</b> 歳</div></div>
+   <div class="big"><div class="b-sub" id="hSub"><b>${fmt(s.subs)}</b><span>チャンネル登録者</span></div>
+     <div class="b-yen ${s.money < 0 ? 'neg' : ''}" id="hYen"><b>${yen(s.money)}</b><span>資金</span></div></div>
+   <div class="stats">${STAT7.map(k => `<div class="stat c-${k} ${(k === 'メンタル' || k === '運') && s.st[k] < 30 ? 'low' : ''}" id="st-${k}"><b>${s.st[k]}</b><span>${k}</span><div class="meter"><i style="width:${s.st[k]}%"></i></div></div>`).join('')}</div>
+   ${s.buzz ? `<div class="buzzbar">★ BUZZ TIME ${s.buzz}年目 ★</div>` : ''}`;
+  if (prevHud) {
+    if (prevHud.subs !== s.subs) $('#hSub').classList.add('bump');
+    for (const k of STAT7) if (prevHud.st[k] !== s.st[k]) $('#st-' + k).classList.add('bump');
+  }
+  prevHud = { subs: s.subs, st: { ...s.st } };
+  document.body.classList.toggle('fever', !!s.buzz);
+}
+function fxHtml(d) {
+  const keys = ['登録者', '資金', ...STAT7];
+  const out = keys.filter(k => d && d[k]).map(k => { const v = d[k]; return `<em class="${v > 0 ? 'up' : 'down'}">${k} ${v > 0 ? '+' : ''}${k === '資金' ? yen(v) : fmt(v)}</em>`; });
+  return out.length ? `<div class="fx">${out.join('')}</div>` : '';
+}
+function post({ cls = '', meta = '', title = '', body = '', d = null, html = '' }) {
+  const el = document.createElement('div');
+  el.className = 'post ' + cls;
+  el.innerHTML = `${meta ? `<div class="meta">${meta}</div>` : ''}${title ? `<div class="ttl">${title}</div>` : ''}${body ? `<div class="body">${body}</div>` : ''}${fxHtml(d)}${html}`;
+  $('#tl').appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return el;
+}
+function addRaw(html) {
+  const w = document.createElement('div'); w.innerHTML = html; const el = w.firstElementChild;
+  $('#tl').appendChild(el); el.scrollIntoView({ behavior: 'smooth', block: 'end' }); return el;
+}
+function overlay(html, ms = 1400) {
+  const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = `<div class="txt">${html}</div>`;
+  document.body.appendChild(o); setTimeout(() => o.remove(), ms);
+}
+function confetti(n = 60) {
+  const colors = ['#ff6fae', '#ffb15a', '#ffe15a', '#5fe0a8', '#5aaeff', '#b07dff'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.8) + 's'; c.style.animationDelay = Math.random() * .4 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+  }
+}
+const BIG_VENUE = /アリーナ|武道館|ドーム|ワールド/;
+
+async function onEmit(type, p) {
+  switch (type) {
+    case 'year': {
+      addRaw(`<div class="yearline">${p.age}歳</div>`);
+      await wait(120); break;
+    }
+    case 'event': {
+      const e = p.e;
+      if (e.rar === 'SSR' || e.rar === 'UR') {           // 予告
+        const t = addRaw(`<div class="teaser ${e.rar === 'UR' ? 'rainbow' : 'gold'}">${e.kind === '悪い' ? '…なにか嫌な予感がする' : '…なにかが起きそうな予感'}</div>`);
+        await wait(auto ? 700 : 1000); t.remove();
+      }
+      const fire = e.cat === '炎上' || e.cat === '身バレ';
+      const cls = [e.kind === '悪い' ? 'bad' : '', fire ? 'fire' : '', e.rar === 'SSR' && e.kind !== '悪い' ? 'ssr' : '', e.rar === 'UR' && e.kind !== '悪い' ? 'ur' : ''].join(' ');
+      post({ cls, meta: `<span class="rar r-${e.rar}">${e.rar}</span>${fire ? `<span class="stamp">${esc(e.cat)}</span>` : ''}<span class="cat">${esc(e.cat || '')}</span>`, title: esc(e.title), body: esc(e.body), d: p.d });
+      renderHud();
+      if (e.rar === 'UR' && e.kind !== '悪い') confetti(40);
+      await wait(speed()); break;
+    }
+    case 'live': {
+      const e = p.e, huge = BIG_VENUE.test(e.title);
+      if (huge) { overlay(`${esc(e.title.replace(/で.*$/, '').replace('開催', ''))}<small>${/ワールド/.test(e.title) ? 'WORLD TOUR' : 'ONE-MAN LIVE'}</small>`, 1600); confetti(90); await wait(900); }
+      addRaw(`<div class="ticket ${huge ? 'huge' : ''}"><div class="l"><div class="kick">LIVE ・ ${s.age}歳</div><div class="vn">${esc(e.title)}</div><div class="body">${esc(e.body)}</div>${fxHtml(p.d)}</div><div class="r">ADMIT<b>${s.venues.length}</b>本目</div></div>`);
+      renderHud(); await wait(speed() + 200); break;
+    }
+    case 'choice': break;
+    case 'choiceResult': {   // 結果は選んだカードの中に書く
+      const el = pendingChoiceEl || post({ cls: 'choice', title: esc(p.c.title) });
+      el.insertAdjacentHTML('beforeend', `<div class="picked">▶ <b>${esc(p.o.text)}</b>${p.ok ? '' : ' <span class="fail">…失敗</span>'}<br>${esc(p.text)}</div>${fxHtml(p.d)}`);
+      pendingChoiceEl = null; renderHud(); await wait(speed()); break;
+    }
+    case 'growth': {
+      post({ cls: 'sys', title: s.buzz ? '🌈 この1年の伸び（バズタイム中）' : 'この1年の積み重ね', d: p.d });
+      renderHud(); await wait(speed()); break;
+    }
+    case 'milestone': {
+      post({ cls: 'mile', meta: '🎉 節目', title: esc(p.m.title), body: esc(p.m.body), d: p.d });
+      renderHud(); await wait(speed()); break;
+    }
+    case 'buzzStart': {
+      overlay('BUZZ TIME!!<small>バズタイム突入</small>'); confetti(70);
+      renderHud(); await wait(700);
+      post({ cls: 'buzz', title: 'BUZZ TIME 突入！', body: 'おすすめ、切り抜き、ショート。どこを開いても自分の名前がある。' });
+      await wait(speed()); break;
+    }
+    case 'buzzCont': {
+      post({ cls: 'buzz', title: `BUZZ TIME 継続！ ${p.n}年目`, body: '勢いが止まらない。' });
+      overlay(`${p.n}連チャン!!<small>バズタイム継続</small>`, 1200);
+      renderHud(); await wait(speed()); break;
+    }
+    case 'buzzEnd': {
+      post({ cls: 'sys', title: `バズタイム終了（${p.years}年間）`, body: `この波で登録者 +${fmt(p.gain)}人。` });
+      await wait(speed()); break;
+    }
+    case 'end': {
+      await wait(500);
+      renderResult(p); break;
+    }
+  }
+}
+
+function onChoose(c) {
+  return new Promise(res => {
+    const fixed = c.mode === '固定';
+    const el = post({ cls: 'choice' + (fixed ? ' fixed' : ''), meta: `<span class="fork">${fixed ? '人生の分かれ道' : '選択'}</span>`, title: esc(c.title), body: esc(c.desc) });
+    const box = document.createElement('div');
+    c.opts.forEach((o, i) => {
+      const b = document.createElement('button'); b.className = 'opt';
+      b.innerHTML = `<span>${esc(o.text)}</span>${o.rate != null ? `<small>成功率 ${o.rate}%</small>` : ''}`;
+      b.onclick = () => {
+        box.remove();
+        // 選んだあとの結果は choiceResult で出す
+        pendingChoiceEl = el; res(i);
+      };
+      box.appendChild(b);
+    });
+    el.appendChild(box);
+    el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  });
+}
+
+/* ---------------- 結果 ---------------- */
+function loadZukan() { try { return JSON.parse(localStorage.getItem(ZKEY) || '{}'); } catch { return {}; } }
+function zukanHtml(newKey) {
+  const z = loadZukan();
+  const all = [...D.endings.map(e => ({ k: e.title, early: false })), ...D.earlyEnds.map(e => ({ k: e.name, early: true }))];
+  const got = all.filter(a => z[a.k]).length;
+  return `<p class="zcount"><b>${got}</b> / ${all.length} 種類</p><div class="zukan">${all.map(a => `<div class="${z[a.k] ? 'got' : ''} ${a.early ? 'early' : ''}">${z[a.k] ? (a.k === newKey ? '🆕 ' : '') + esc(a.k) : '？？？'}</div>`).join('')}</div>`;
+}
+function chartSvg() {
+  const h = s.history; if (h.length < 2) return '';
+  const W = 320, H = 110, pad = 6, max = Math.max(...h.map(x => x.subs), 10);
+  const lg = v => Math.log10(v + 10), lmin = lg(0), lmax = lg(max);
+  const pts = h.map((x, i) => [pad + i * (W - pad * 2) / (h.length - 1), H - pad - (lg(x.subs) - lmin) / (lmax - lmin) * (H - pad * 2)]);
+  const line = pts.map(p => p.join(',')).join(' ');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="gg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6fae" stop-opacity=".35"/><stop offset="1" stop-color="#ff6fae" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="${pad},${H - pad} ${line} ${W - pad},${H - pad}" fill="url(#gg)"/>
+    <polyline points="${line}" fill="none" stroke="#ff5f9e" stroke-width="2.5" stroke-linejoin="round"/>
+  </svg><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>${h[0].age}歳</span><span>最高 ${fmt(s.peakSubs)}人（グラフは対数）</span><span>${h[h.length - 1].age}歳</span></div>`;
+}
+function renderResult(end) {
+  auto = false;
+  $('#bottom').classList.add('hidden');
+  document.body.classList.remove('fever');
+  const z = loadZukan(), isNew = !z[end.key]; z[end.key] = true; localStorage.setItem(ZKEY, JSON.stringify(z));
+  const rank = s.rank, top = rank <= E.POOL * 0.02;
+  const stars = '★'.repeat(s.fate.rank + 1) + '☆'.repeat(5 - s.fate.rank);
+  const picks = s.picks.filter(p => p.id !== 'C001' && p.id !== 'C003');
+  const share = `${s.name}は${s.age}歳で「${end.title}」${end.kind === 'early' ? 'として活動を終えた' : 'になった'}。\n最高登録者 ${fmt(s.peakSubs)}人／同い年の歌い手 ${E.POOL.toLocaleString()}人中 ${rank.toLocaleString()}位\n#歌い手人生シミュレーター`;
+  $('#app').innerHTML = `
+  <div class="hero" style="padding-bottom:0"><div class="brand">RESULT</div></div>
+  <div class="card ${top ? 'top' : ''}">
+    <div class="kicker">${esc(s.name)}・${s.age}歳${end.kind === 'early' ? 'で活動終了' : ''}</div>
+    <div class="title">${esc(end.title)}</div>
+    ${end.type ? `<span class="type">${esc(end.type)}</span>` : `<span class="type">${esc(end.name)}</span>`}
+    <div class="rank">同い年の歌い手 ${E.POOL.toLocaleString()}人中 <b>${rank.toLocaleString()}</b> 位</div>
+    <div class="fate">あなたの星回り（隠し設定）<br><b>${stars} ${esc(s.fate.name)}</b></div>
+    <div class="grid">
+      <div class="wide"><b>${fmt(s.peakSubs)}</b>最高登録者</div><div class="wide"><b>${yen(s.money)}</b>資金</div>
+      ${STAT7.map(k => `<div><b>${s.st[k]}</b>${k}</div>`).join('')}
+      <div><b>${s.buzzCount}</b>バズ</div>
+    </div>
+  </div>
+  <div class="panel"><div class="endtext">${esc(end.body)}</div>${end.line ? `<p class="note" style="margin-top:8px">${esc(end.line)}</p>` : ''}</div>
+  <a class="primary" id="share" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none" href="https://x.com/intent/post?text=${encodeURIComponent(share)}">X でシェア</a>
+  <button class="secondary" id="again">もう一度</button>
+  <div class="panel"><h2>登録者の推移</h2>${chartSvg()}</div>
+  ${s.venues.length ? `<div class="panel"><h2>ライブの歴史</h2><ul class="hist">${s.venues.map(v => `<li><span>${v.age}歳</span>${esc(v.title)}</li>`).join('')}</ul></div>` : ''}
+  ${picks.length ? `<div class="panel"><h2>選んできたこと</h2><ul class="hist">${picks.map(p => `<li><span>${p.age}歳</span>${esc(D.choices.find(c => c.id === p.id).title)} → ${esc(p.opt)}${p.ok ? '' : '（失敗）'}</li>`).join('')}</ul></div>` : ''}
+  <div class="panel"><h2>結末の図鑑${isNew ? ' 🆕' : ''}</h2>${zukanHtml(end.key)}</div>
+  <p class="note">人物・出来事はすべて架空です</p>`;
+  $('#again').onclick = () => { s = null; renderSetup(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+  if (top || isNew) confetti(top ? 120 : 50);
+}
+
+renderSetup();
+</script>
+</body>
+</html>
