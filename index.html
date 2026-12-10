@@ -237,8 +237,8 @@ body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:no
 .mcdot{margin-right:5px;vertical-align:-1px}
 /* SUPER BUZZ */
 .buzzbar .gauge{font-size:10px;color:#fff;letter-spacing:.1em;margin-top:1px}
-.buzzbar .gauge u{display:inline-block;width:22px;height:7px;margin-left:3px;border-radius:4px;background:#ffffff33;text-decoration:none;vertical-align:1px}
-.buzzbar .gauge u.on{background:linear-gradient(90deg,#ffe45a,#ff2fa0);box-shadow:0 0 6px #ffe45a}
+.buzzbar .gauge u{display:inline-block;width:18px;margin-left:3px;border-radius:4px;background:#ffffff26;text-decoration:none;font-style:italic;font-weight:900;color:#ffffff66;line-height:1.4}
+.buzzbar .gauge u.on{background:#fff;color:#e8002a;box-shadow:0 0 6px #ffe45a;text-shadow:none}
 .buzzbar.super{background:var(--rainbow);background-size:300% 100%;animation:rb 1.2s linear infinite,barglow .4s ease-in-out infinite alternate;color:#fff;text-shadow:0 0 4px #000,0 0 10px #ff2fa0;font-size:14px}
 .buzzbar.super small{color:#fff}
 .post.buzz.super{background:linear-gradient(#2a0050,#2a0050) padding-box,var(--rainbow) border-box;border:3px solid transparent;background-size:100% 100%,300% 100%;animation:pop .35s ease,rb 1.5s linear infinite}
@@ -263,6 +263,11 @@ body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:no
 /* ライブのキャパ */
 .ticket .cap{display:inline-block;font-size:11px;font-weight:800;background:#ffffff40;border-radius:9px;padding:0 9px;margin-bottom:3px}
 .ticket .cap b{font-size:14px}
+.pachi .reel.lock{box-shadow:0 0 0 3px #ff2fa0,0 0 16px #fff}
+.pachi .reel.wait{background:#2a2238;color:#6c5f86}
+.pachi .reels.mini{margin:14px 0 4px;padding:6px;gap:5px}
+.pachi .reels.mini .reel{width:46px;height:56px;font-size:32px}
+.pachi .gcap{font-size:12px;color:#fff;font-weight:800;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -272,8 +277,8 @@ body.fever::before{content:"";position:fixed;inset:0;z-index:4;pointer-events:no
   <button class="primary" id="nextBtn">次の1年へ</button>
 </div></div>
 
-<script src="data.js?v=5"></script>
-<script src="engine.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="engine.js?v=6"></script>
 <script>
 'use strict';
 const D = window.GAME_DATA, E = window.UtaiteEngine;
@@ -284,7 +289,7 @@ const fmt = n => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-'
 const yen = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString() + '円';   // 資金は省略せずそのままの数字で
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ZKEY = 'utaite_zukan_v1';
-let game = null, s = null, auto = false, busy = false, pendingChoiceEl = null;
+let game = null, s = null, auto = false, busy = false, pendingChoiceEl = null, chainNext = false;
 
 /* ---------------- はじめの画面 ---------------- */
 function randomName() { return D.names.a[Math.floor(Math.random() * D.names.a.length)] + D.names.b[Math.floor(Math.random() * D.names.b.length)]; }
@@ -334,11 +339,13 @@ function setNext() {
 }
 async function runYear() {
   if (busy || !s || s.end) return;
-  busy = true; $('#nextBtn').disabled = true;
+  busy = true; $('#nextBtn').disabled = true; chainNext = false;
   const end = await game.year();
   busy = false;
   if (end) return;
   setNext();
+  // 1年の最後に BUZZ TIME の抽選があった年は、ボタンを押さなくても次の1年へ進む
+  if (chainNext && !auto) { chainNext = false; await wait(500); if (!busy && !auto) runYear(); return; }
   if (auto) { await wait(450); if (auto && !busy) runYear(); }
 }
 const speed = () => (auto ? 280 : 420);
@@ -368,7 +375,7 @@ function buzzBar() {
   if (!s.buzz) return '';
   const S = D.settings, rate = game.contRate();
   if (s.super) return `<div class="buzzbar super"><i>★</i> SUPER BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${rate}%</small></div>`;
-  const gauge = Array.from({ length: S.superAt }, (_, i) => `<u class="${i < s.buzz ? 'on' : ''}"></u>`).join('');
+  const gauge = Array.from({ length: S.superAt }, (_, i) => `<u class="${i < s.buzz ? 'on' : ''}">${i < s.buzz ? '7' : '?'}</u>`).join('');
   return `<div class="buzzbar"><i>★</i> BUZZ TIME ${s.buzz}連チャン中 <i>★</i><small>継続率 ${rate}%</small><div class="gauge">SUPERまで ${gauge}</div></div>`;
 }
 // 知名度（デスウタの演出用）：そのときの登録者で決まる
@@ -463,7 +470,7 @@ const T = () => (auto ? 0.75 : 1);   // オート中は少し早く
 async function buzzEntry(rate) {
   const o = pachi('<div class="pre">！？</div>');
   await wait(550 * T());
-  o.innerHTML = `<div class="rays"></div><div class="strobe"></div><div class="geki">激アツ</div><div class="gold">BUZZ<br>TIME</div><div class="psub">突入!!</div><div class="prate">継続率 ${rate}%</div>`;
+  o.innerHTML = `<div class="rays"></div><div class="strobe"></div><div class="geki">激アツ</div><div class="gold">BUZZ<br>TIME</div><div class="psub">突入!!</div><div class="prate">継続率 ${rate}%</div>${gaugeReels(1)}<div class="gcap">1年ごとに7が揃う。${D.settings.superAt}つ揃えば……</div>`;
   shakeApp(); coins(60); sparks(16); confetti(50);
   await wait(2300 * T());
   closePachi(o);
@@ -472,7 +479,34 @@ async function buzzEntry(rate) {
 const SYM = [['7', 's7'], ['♪', 'sp'], ['★', 'ss'], ['♥', 'sp'], ['BAR', 'sb'], ['♫', 'sn']];
 const symHtml = x => `<span class="${x[1]}">${x[0]}</span>`;
 const randSym = (no7) => { const a = no7 ? SYM.slice(1) : SYM; return a[Math.floor(Math.random() * a.length)]; };
-async function buzzJudge(hit, n, rate, gain, nm = 'BUZZ TIME') {
+// 7が1年ごとに揃っていくリール（揃った7は固定、まだのところは「？」）
+const gaugeReels = k => `<div class="reels mini">${Array.from({ length: D.settings.superAt }, (_, i) => i < k ? `<div class="reel lock">${symHtml(SYM[0])}</div>` : '<div class="reel wait"><span>?</span></div>').join('')}</div>`;
+async function buzzGauge(hit, n, rate, gain, nm, locked) {
+  const A = D.settings.superAt, last = locked === A - 1;
+  const o = pachi(`<div class="jt">${nm} 継続抽選</div><div class="reels">${Array.from({ length: A }, (_, i) => `<div class="reel ${i < locked ? 'lock' : i === locked ? 'spin' : 'wait'}">${i < locked ? symHtml(SYM[0]) : i > locked ? '<span>?</span>' : ''}</div>`).join('')}</div><div class="msg"></div><div class="prate">継続率 ${rate}%</div>`);
+  const reels = [...o.querySelectorAll('.reel')], msg = o.querySelector('.msg'), r = reels[locked];
+  const timer = setInterval(() => { r.innerHTML = symHtml(randSym()); }, 55);
+  msg.innerHTML = last ? '<div class="reach">リーチ!!</div>' : `<div class="jt">7が揃えば ${n + (hit ? 0 : 1)}連チャン</div>`;
+  if (last) shakeApp();
+  await wait(700 * T());
+  clearInterval(timer);
+  for (const ms of last ? [80, 110, 150, 200, 260, 330, 400] : [90, 130, 180, 240]) { r.innerHTML = symHtml(randSym()); await wait(ms * T()); }
+  r.classList.remove('spin'); r.classList.add('stop'); r.innerHTML = symHtml(hit ? SYM[0] : randSym(true));
+  if (hit) {
+    (last ? reels : [r]).forEach(x => x.classList.add('win'));
+    o.insertAdjacentHTML('beforeend', '<div class="strobe" style="position:absolute;inset:0"></div>');
+    msg.innerHTML = `<div class="gold m">${n}連チャン!!</div>`;
+    shakeApp(); coins(last ? 90 : 60); sparks(last ? 24 : 14);
+    await wait(1700 * T());
+  } else {
+    o.classList.add('lose');
+    msg.innerHTML = `<div class="lostxt">${nm} 終了<small>${n}連チャン ／ 登録者 +${gain.toLocaleString()}人</small></div>`;
+    await wait(1700 * T());
+  }
+  closePachi(o);
+}
+async function buzzJudge(hit, n, rate, gain, nm = 'BUZZ TIME', locked = 0) {
+  if (locked > 0 && locked < D.settings.superAt) return buzzGauge(hit, n, rate, gain, nm, locked);
   const o = pachi(`<div class="jt">${nm} 継続抽選</div><div class="reels"><div class="reel spin"></div><div class="reel spin"></div><div class="reel spin"></div></div><div class="msg"></div><div class="prate">継続率 ${rate}%</div>`);
   const reels = [...o.querySelectorAll('.reel')], msg = o.querySelector('.msg');
   const timers = reels.map(r => setInterval(() => { r.innerHTML = symHtml(randSym()); }, 55));
@@ -581,7 +615,8 @@ async function onEmit(type, p) {
       await wait(speed()); break;
     }
     case 'buzzCont': {
-      await buzzJudge(true, p.n, p.rate, p.gain, p.super ? 'SUPER BUZZ' : 'BUZZ TIME');
+      await buzzJudge(true, p.n, p.rate, p.gain, p.super ? 'SUPER BUZZ' : 'BUZZ TIME', p.super ? D.settings.superAt : p.n - 1);
+      chainNext = true;
       renderHud();
       post({ cls: 'buzz' + (p.super ? ' super' : ''), title: `${p.n}連チャン!! ${p.super ? 'SUPER ' : ''}BUZZ TIME 継続`, body: '勢いが止まらない。次の1年もバズが続く。' });
       await wait(speed()); break;
@@ -594,7 +629,7 @@ async function onEmit(type, p) {
     }
     case 'buzzEnd': {
       const nm = p.wasSuper ? 'SUPER BUZZ TIME' : 'BUZZ TIME';
-      if (p.reason !== 'pause') await buzzJudge(false, p.years, p.rate, p.gain, p.wasSuper ? 'SUPER BUZZ' : 'BUZZ TIME');
+      if (p.reason !== 'pause') { await buzzJudge(false, p.years, p.rate, p.gain, p.wasSuper ? 'SUPER BUZZ' : 'BUZZ TIME', p.wasSuper ? D.settings.superAt : p.years); chainNext = true; }
       renderHud();
       post({ cls: 'sys', title: `${nm} 終了（${p.years}連チャン）`, body: `${p.reason === 'pause' ? '活動休止で、波は途切れた。' : ''}この波で登録者 +${p.gain.toLocaleString()}人。` });
       await wait(speed()); break;

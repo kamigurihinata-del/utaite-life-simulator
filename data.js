@@ -5,20 +5,20 @@ window.GAME_DATA = {
 "endAge": 35,
 "init": {
 "歌": [
-5,
-30
+1,
+10
 ],
 "顔": [
-5,
-30
+1,
+10
 ],
 "トーク": [
-5,
-30
+1,
+10
 ],
 "ゲーム": [
-5,
-30
+1,
+10
 ]
 },
 "mental": 60,
@@ -97,10 +97,10 @@ window.GAME_DATA = {
 "tiredBase": 1.5,
 "tiredPerDigit": 1.5,
 "tiredBuzz": 5,
-"skillGrow": 2,
+"skillGrow": 3,
 "gBase": 0.08,
 "gSkill": 0.0025,
-"gSkillCut": 35,
+"gSkillCut": 25,
 "gLuck": 0.001,
 "gJitter": 40,
 "groupMul": 1.25,
