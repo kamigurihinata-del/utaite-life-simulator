@@ -88,9 +88,14 @@
       for (const f of list || []) {
         if (f.startsWith('-')) s.flags.delete(f.slice(1));
         else if (SIGNALS[f]) sig[SIGNALS[f]] = true;
-        else s.flags.add(f);
+        else { s.flags.add(f); if (f === 'グループ' && !s.group) makeGroup(); }
       }
       return sig;
+    }
+    // グループに入ったとき：グループ名・人数・メンバーカラーをランダムで決める
+    function makeGroup() {
+      const G = D.groupNames || { a: ['ネオン'], b: ['パレット'] };
+      s.group = { name: pick(G.a) + pick(G.b), size: num(4, 6), color: D.colors && D.colors.length ? pick(D.colors) : ['ピンク', '#ff6fae'] };
     }
     // 大量離脱：今の登録者の○%が一気に離れる
     function purge(d) {
@@ -112,7 +117,9 @@
       return t.replace(/\{(.+?)\}/g, (all, k) => {
         if (k === '名前') return s.name;
         if (k === '伏字') return mask(s.name);
-        if (k === '色') return s.color[0];
+        if (k === '色') return s.group ? s.group.color[0] : 'ピンク';
+        if (k === 'グループ') return s.group ? s.group.name : 'グループ';
+        if (k === '人数') return s.group ? s.group.size : 4;
         const a = D.pool && D.pool[k];
         return a && a.length ? pick(a) : all;
       });
@@ -179,7 +186,7 @@
         money: S.money, subs: S.subs, peakSubs: S.subs, flags: new Set(),
         usedE: new Set(), usedC: new Set(), miles: new Set(), recent: [], recentC: [],
         fate: { name: F.names[fate], mul: F.muls[fate], rank: fate },
-        color: D.colors && D.colors.length ? pick(D.colors) : ['ピンク', '#ff6fae'],
+        group: null,   // グループに入ると { name, size, color }
         buzz: 0, buzzTotal: 0, buzzGain: 0, buzzCount: 0, buzzBest: 0, super: false, superCount: 0, pauseNext: false, pauses: 0,
         venues: [], venueMax: -1, history: [], picks: [], end: null,
       };
